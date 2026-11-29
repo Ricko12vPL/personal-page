@@ -1,6 +1,6 @@
 {
   "login": "Ricko12vPL",
-  "checkedAt": "2026-11-28",
+  "checkedAt": "2026-11-29",
   "source": {
     "calendar": "https://github.com/users/Ricko12vPL/contributions",
     "profile": "https://api.github.com/users/Ricko12vPL"
@@ -11,18 +11,11 @@
     "memberSince": "2023-01-09"
   },
   "contributions": {
-    "total": 2934,
-    "headingTotal": 2934,
-    "from": "2025-11-23",
-    "to": "2026-11-28",
+    "total": 2909,
+    "headingTotal": 2937,
+    "from": "2025-11-30",
+    "to": "2026-11-29",
     "days": [
-      {"date":"2025-11-23","count":1,"level":1},
-      {"date":"2025-11-24","count":6,"level":1},
-      {"date":"2025-11-25","count":3,"level":1},
-      {"date":"2025-11-26","count":7,"level":1},
-      {"date":"2025-11-27","count":4,"level":1},
-      {"date":"2025-11-28","count":2,"level":1},
-      {"date":"2025-11-29","count":5,"level":1},
       {"date":"2025-11-30","count":4,"level":1},
       {"date":"2025-12-01","count":1,"level":1},
       {"date":"2025-12-02","count":1,"level":1},
@@ -386,7 +379,8 @@
       {"date":"2026-11-25","count":28,"level":2},
       {"date":"2026-11-26","count":21,"level":2},
       {"date":"2026-11-27","count":78,"level":4},
-      {"date":"2026-11-28","count":0,"level":0}
+      {"date":"2026-11-28","count":3,"level":1},
+      {"date":"2026-11-29","count":0,"level":0}
     ]
   }
 }
