@@ -1,9 +1,9 @@
 ---
 slug: alpha-lab
 title: "Alpha Lab: A Local Research Workstation for Honest Alpha Research"
-description: "A local research workstation for building algorithmic strategies and searching for alpha signals, with honesty built in: point-in-time data, a hash-chained trial ledger, sealed holdouts and overfitting statistics. Phases F0–F3 are done; there are no real-return results yet."
+description: "A local research workstation for building trading strategies and searching for alpha signals, with honesty built in: point-in-time data, a hash-chained trial ledger, sealed holdouts and overfitting statistics. F0–F3 are done; a first real-data sweep, run to test the research path, found no edge."
 date: 2026-09-29
-updated: 2026-10-11
+updated: 2026-11-30
 featured: true
 priority: 3
 status: in-progress
@@ -16,9 +16,9 @@ Alpha Lab is a local research workstation for building algorithmic strategies yo
 
 It does not generate strategies. The researcher forms the hypothesis and makes every choice; the app does the computing, shows every diagnostic and guards that the result is true. It provides the tools research teams use, plus the barrier against self-deception that proved most valuable in the earlier project, [X_Quant](/projects/x-quant) v2. The barrier carried over; the attempts did not. The trial ledger started from an empty genesis block, and no attempts were imported from X_Quant.
 
-The parts built so far are point-in-time data, a fast vectorised engine, a signal lab and a research-integrity engine (trial ledger, seals, pre-registration, overfitting statistics). An event-driven execution engine is planned for the next phase, F5, and is not built yet.
+The parts built so far are point-in-time data, a fast vectorised engine, a signal lab and a research-integrity engine (trial ledger, seals, pre-registration, overfitting statistics). An event-driven execution engine is the next phase, F5: it is designed and its container spike has run, but it is not built yet.
 
-The repository is private, so there is no public code link. This page describes the design and the phase evidence as of 11 October 2026.
+The repository is private, so there is no public code link. This page describes the design and the phase evidence as of 30 November 2026.
 
 ## Principles
 
@@ -81,6 +81,8 @@ The build runs in phases, each with written completion criteria.
 | F2 | Signal lab | 2026-10-02 | All 3 criteria met |
 | F2.1 | US equity/ETF data integration (inserted step) | 2026-10-04 | Done; work then returned to the plan |
 | F3 | Research integrity and optimisation | 2026-10-11 | All 3 criteria met; CI green |
+| F3 follow-ups | Owner decisions after F3 (AL-033, AL-035) | 2026-10-19, 2026-10-20 | Merged; the first real sweep ran from main |
+| F5 | Execution engine | not yet | Design and container spike only, on a branch (below) |
 
 **Independent review, by AI agents.** The plan puts an independent code review after F0, F1, F3 and F5, focused on look-ahead, timestamps, seals, the trial ledger and engine parity. The reviewers are separate AI agents, and in F0, F1 and F3 sceptic agents then tried to refute each finding before it counted. This is adversarial checking by AI agents, not an external or human audit.
 
@@ -115,15 +117,33 @@ F3 closed with this evidence:
 
 **An honest shortfall.** The plan's target of 1,000 variants in under 3 minutes is met on a synthetic daily series (8.5–10.8 s; writing results to disk not timed) but **not** on NQ 1-minute data, where it measured about 4.2 minutes per 1,000. The F3 report records it as not met.
 
+## First Sweep on Real Data (19 October 2026)
+
+After F3, I approved the first sweep on real data, run from main. It was a check that the whole research path works end to end, not a research hypothesis: the reference workload from F1, an EMA crossover on NQ 1-minute bars with one contract, over a 20-point grid (fast 10–50, slow 100–250) and 4,116 sessions from June 2010 to October 2026.
+
+**Result: no edge.** The figures are as recorded in the F3 report, from the sweep summary and the credibility card of the selected run.
+
+- The selected plateau point (EMA 50/250) has an annualised Sharpe ratio of −0.095, with a 95% HAC interval of [−0.53, 0.35].
+- The Deflated Sharpe ratio is 0.0008 (z = −3.14 against a threshold of 0.68 a year for 20 configurations).
+- Hansen's SPA does not reject "no edge" for any of the 20 configurations (p = 1.000); White's Reality Check gives p = 0.904, and StepM and Benjamini–Yekutieli reject nothing.
+- At twice the cost assumption the Sharpe ratio falls to −0.61; the strategy would only break even at 0.82 times the costs.
+- PBO came out at 0.010, but here that only means the ranking of configurations is stable between halves: the best in-sample configuration still loses out of sample in 83.5% of the splits.
+- Two tiles of the card stay unmeasured (one-bar delay and out-of-sample vs in-sample), because each would need new attempts in the ledger.
+
+The trial ledger went from the genesis entry to 29 entries, 26 of them attempts, and its new head was anchored.
+
 ## Status and What's Next
 
-As of 11 October 2026, F0–F3 and the inserted F2.1 step are complete. The phase order is F0 → F1 → F2 → F3 → F5 → F4 → F4K → F6 → F7.
+As of 30 November 2026, F0–F3, the inserted F2.1 step and the F3 follow-ups are merged. The phase order is F0 → F1 → F2 → F3 → F5 → F4 → F4K → F6 → F7.
 
-- **Next: F5, execution.** NautilusTrader in a container, a single timestamp conversion, limit, stop, stop-limit, OCO and bracket orders, partial fills, 1-second data, a trade-list parity test and bar-by-bar replay, followed by an independent review. F5 is done when both engines give identical trade lists on market-order reference strategies and limit orders report an execution gap.
+- **Now: F5, execution.** NautilusTrader in a container, a single timestamp conversion, limit, stop, stop-limit, OCO and bracket orders, partial fills, 1-second data, a trade-list parity test and bar-by-bar replay, followed by an independent review. F5 is done when both engines give identical trade lists on market-order reference strategies and limit orders report an execution gap.
+  - The design was written on 20 October and revised through four review rounds.
+  - On 19 November a container spike tested the design's assumptions about NautilusTrader: 49 claims in seven probe groups, each checked by a second agent (33 confirmed, 12 partly confirmed, 4 refuted). Where the spike refuted the draft, the rule the evidence supports replaced it; the tested rules are now frozen, and the few still untested are marked as pending.
+  - All of this is design and evidence on a branch; no F5 code is merged yet.
 - **Then:** F4, equities and cross-sections; F4K, crypto; F6, machine learning and mass search (purged CV, CPCV, placebo, an enforced trial budget); F7, portfolio, forward test and reports.
 - **Later:** a broker and paper-trading stage, as a separate decision.
 
-**No results yet.** Alpha Lab has no research result on real returns, and nothing on this page is a performance claim. So far real data has been used only for correctness checks (reproducing X_Quant v2's reference strategies to the cent, look-ahead checks) and for timings with synthetic or placebo targets — none of which is a performance figure. After the F3 merge the production trial ledger held one entry, the genesis block, and zero attempts, so there are no DSR, PBO or SPA figures on real data yet. When they come, they will come from a real sweep run from main and logged in the ledger before anyone reads them.
+**No performance claims.** The only sweep on real returns so far is the path check above, and it found no edge. Real data has otherwise been used only for correctness checks (reproducing X_Quant v2's reference strategies to the cent, look-ahead checks) and for timings with synthetic or placebo targets. When research results come, they will come from runs from main, logged in the ledger before anyone reads them.
 
 ## Tech Stack
 

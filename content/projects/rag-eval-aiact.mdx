@@ -1,0 +1,89 @@
+---
+slug: rag-eval-aiact
+title: "rag-eval-aiact: Measuring RAG over the EU AI Act Before Trusting It"
+description: "Question answering over the EU AI Act with retrieval-augmented generation, built around its evaluation. 150 hand-written questions with gold legal units, a protocol frozen before any metric, bootstrap intervals and a CI gate on retrieval regressions. The sealed test split has not been run yet."
+summary: "Question answering over the EU AI Act with retrieval-augmented generation, built around its evaluation."
+date: 2026-11-15
+updated: 2026-11-30
+featured: true
+priority: 6
+status: in-progress
+tags: [python, rag, information-retrieval, evaluation, llm, pytorch, legal-nlp, github-actions]
+github: "https://github.com/Ricko12vPL/rag-eval-aiact"
+---
+
+## Overview
+
+rag-eval-aiact answers questions about the EU AI Act (Regulation (EU) 2024/1689) with retrieval-augmented generation. The chatbot is the small part. Most of the work is the evaluation around it: a hand-written question set with gold legal units, separate retrieval and answer metrics, an ablation, confidence intervals on every number, and a CI gate that blocks retrieval regressions.
+
+The order of work is the point. The evaluation protocol was written and frozen before any metric was computed, and every later clarification went into a dated deviation log. The test split is sealed by hash and is run once.
+
+It is not legal advice. The code is public under the MIT licence.
+
+## Corpus and Legal Units
+
+- **One pinned source.** The English XHTML of the regulation, pinned to one Publications Office manifestation and verified by SHA-256 on every rebuild.
+- **Legal units as the retrieval target.** A parser splits the text into 894 units with stable IDs: 500 article paragraphs, 74 numbered points (68 definitions in Article 3 and 6 points of Article 108), 2 article lead-ins, 17 whole articles, 180 recitals and 121 annex units. A unit ID such as `art-6-1` or `anx-III-1` is both what retrieval returns and what a gold label names.
+- **Tests on the parser.** They check the counts (113 articles, 180 recitals, 13 annexes), unique IDs, no empty units, and that the characters of each article, recital and annex add up exactly across its units, so no text is dropped or duplicated.
+
+## Questions
+
+- **150 English questions,** written by me from the official text: 50 dev (38 answerable) and 100 test (75 answerable).
+- **A quarter are unanswerable on purpose,** to measure abstention. They ask for details the Act leaves to standards, templates or codes, for national implementation details, or for events after the July 2024 text; only three are plain out-of-domain controls.
+- **Stratified, then allocated by a fixed procedure.** Questions are stratified by topic and by evidence type (single unit, several units in one article, across articles or annexes), then allocated with a seeded PRNG. `make split-check` re-runs the allocation and confirms it reproduces both committed files exactly.
+- **Limitations stated, not hidden.** Full independent legal validation of the answers is still outstanding. Eight gold units appear in both splits, and four test questions have exactly the gold set of a dev question; they were kept and disclosed rather than quietly replaced.
+
+## The Frozen Protocol
+
+| Part | What is fixed |
+|---|---|
+| Retrieval variants | BM25; dense retrieval with BGE-M3; hybrid by reciprocal rank fusion; hybrid followed by the BGE reranker v2-m3 on the top 50. Model revisions are pinned by commit hash. |
+| Chunking ablation | Legal units against fixed 256-token windows with 32-token overlap, on the selected variant only. |
+| Retrieval metrics | recall@5 (the fraction of a question's gold units in the top 5, not an any-hit measure), MRR@10 and nDCG@10, on answerable questions. |
+| Selection rule | On dev, keep the variants within 0.03 recall@5 of the best, then take the highest MRR@10. 0.03 was chosen before any number because one dev question is worth about 0.026. |
+| Generation | One dated model snapshot, temperature 0, the top 5 retrieved units as context, every claim cited by its unit reference in square brackets, and an exact `NOT_IN_DOCUMENT` answer when the context is not enough. |
+| Answer metrics | Citation precision and recall, abstention accuracy and false-abstention rate. |
+| LLM judge | Optional. It counts only if it agrees with 60 blinded human labels at Cohen's kappa of at least 0.60; otherwise it is left out. |
+| Uncertainty | 95% bootstrap intervals (10,000 resamples) and Wilson intervals for proportions. Variants are compared with a paired bootstrap, and a difference is called a difference only when its interval excludes zero. |
+| Test run | Once, after the dev selection and only on my instruction. A restart is allowed for an infrastructure error, never because of the numbers, and each one is logged. |
+| Cost | A hard cap of USD 20 for all API calls, with a ledger that reserves each request's worst case before it is sent. |
+
+## Dev Selection Run
+
+On 15 November the four retrieval variants ran once on the dev split, to choose a configuration. These are dev numbers on 38 answerable questions, so the intervals are wide.
+
+| Retrieval | Chunking | recall@5 | MRR@10 | nDCG@10 |
+|---|---|---|---|---|
+| BM25 | legal units | 0.614 [0.474, 0.750] | 0.525 [0.389, 0.660] | 0.522 [0.402, 0.644] |
+| Dense | legal units | 0.785 [0.658, 0.904] | 0.681 [0.557, 0.802] | 0.719 [0.610, 0.825] |
+| Hybrid | legal units | 0.772 [0.654, 0.882] | 0.658 [0.537, 0.778] | 0.669 [0.564, 0.771] |
+| Hybrid + reranker | legal units | 0.864 [0.759, 0.952] | 0.708 [0.599, 0.814] | 0.742 [0.650, 0.830] |
+| Hybrid + reranker | fixed 256/32 | 0.693 [0.553, 0.825] | 0.434 [0.335, 0.539] | 0.522 [0.435, 0.612] |
+
+Brackets are 95% bootstrap intervals.
+
+- **Selected and frozen:** hybrid + reranker on legal units. No other variant came within 0.03 of it.
+- **Paired differences in recall@5:** the reranked hybrid against BM25, +0.250 [0.105, 0.395]; legal units against fixed windows with the same retriever, +0.171 [0.013, 0.329]. Both intervals exclude zero.
+- **Not a difference:** dense against BM25, +0.171 [−0.013, 0.355]. Its interval includes zero, so under the protocol's own rule it is not reported as a win.
+
+## CI Gate
+
+Every push to main and every pull request runs lint, the source and question checks and the unit tests. Whenever code, data or dependencies change, a separate gate workflow re-runs dev retrieval for the frozen configuration and fails when total per-question recall@5 drops by more than one question's worth against the stored baseline: with 38 questions, a mean loss above about 2.6 percentage points. Model weights and embeddings are cached under exact keys (repository, revision, platform and lock-file hash), so a cache can never quietly serve a different model.
+
+## Use of AI in This Project
+
+I state this the same way the repository does. The code so far and the first draft of the protocol were written by Claude Code and are awaiting my line-by-line review. The dev and test questions are mine, and I decided and froze the protocol.
+
+One exposure is disclosed in the repository: during a question-quality review, Claude Code read an earlier dev file, 22 of whose questions later moved into the test split. It has not read the current test file. Because every retrieval and generation setting was fixed in the protocol before any metric, the risk is limited, but the exposure will be reported with the results.
+
+## Status
+
+As of 30 November 2026 (last commit 16 November):
+
+- **Done:** pinned corpus and parser, the question set and sealed split, the frozen protocol, the dev retrieval run and the configuration choice, plus the code for generation, answer metrics, the cost ledger, the CI gate and the report. CI and the retrieval gate are green.
+- **Not done:** no generation API call has been made, so there are no answer metrics yet, and the test split has not been opened.
+- **Next:** a cost pilot on ten dev questions, then the single test run.
+
+## Tech Stack
+
+Python 3.12, uv, bm25s, PyTorch, Hugging Face transformers, BGE-M3 and BGE reranker v2-m3, NumPy, pydantic, lxml, the OpenAI Responses API, pytest, Make and GitHub Actions.
