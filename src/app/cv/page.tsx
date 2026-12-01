@@ -88,7 +88,7 @@ const research: readonly CvResearchItem[] = [
     title: 'Alpha Lab — local research workstation for alpha research',
     meta: 'Private · in progress · 2026',
     description:
-      'Successor to X_Quant: point-in-time data, a fast vectorised backtest engine, a signal lab and a research-integrity engine (hash-chained trial ledger, sealed holdouts, DSR / PBO / SPA). Key phases close with an independent AI-agent review, and the integrity statistics are mutation-tested; no real-return results yet.',
+      'Successor to X_Quant: point-in-time data, a fast vectorised backtest engine, a signal lab and a research-integrity engine (hash-chained trial ledger, sealed holdouts, DSR / PBO / SPA). Key phases close with an independent AI-agent review, and the integrity statistics are mutation-tested; its first real-data sweep, a pipeline check, found no edge.',
     href: `${siteConfig.url}/projects/alpha-lab`,
     external: false,
   },
