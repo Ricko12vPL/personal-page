@@ -58,6 +58,15 @@ const research: readonly CvResearchItem[] = [
     external: false,
   },
   {
+    title: 'rag-eval-aiact — RAG over the EU AI Act, evaluated',
+    meta: 'Open source · completed · 2026',
+    repoHref: 'https://github.com/Ricko12vPL/rag-eval-aiact',
+    description:
+      '150 hand-written questions with gold legal units, a protocol frozen before any metric and a sealed test split run once; four retrievers and a chunking ablation with paired bootstrap CIs, citation and abstention metrics, and a CI gate that blocks retrieval regressions. Test recall@5 0.869 for hybrid + reranker against 0.647 for BM25.',
+    href: `${siteConfig.url}/projects/rag-eval-aiact`,
+    external: false,
+  },
+  {
     title: 'worldclass-research-org — 39-role autonomous research organisation',
     meta: 'Open source · Zenodo DOI 10.5281/zenodo.20645678 (v0.2.0)',
     metaHref: 'https://doi.org/10.5281/zenodo.20645678',

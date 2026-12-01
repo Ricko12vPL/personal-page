@@ -1,13 +1,13 @@
 ---
 slug: rag-eval-aiact
 title: "rag-eval-aiact: Measuring RAG over the EU AI Act Before Trusting It"
-description: "Question answering over the EU AI Act with retrieval-augmented generation, built around its evaluation. 150 hand-written questions with gold legal units, a protocol frozen before any metric, bootstrap intervals and a CI gate on retrieval regressions. The sealed test split has not been run yet."
+description: "Question answering over the EU AI Act with retrieval-augmented generation, built around its evaluation. On a sealed 100-question test split, run once, hybrid retrieval with a reranker reached recall@5 of 0.869 against 0.647 for BM25, but was not separated from dense retrieval alone."
 summary: "Question answering over the EU AI Act with retrieval-augmented generation, built around its evaluation."
 date: 2026-11-15
-updated: 2026-11-30
+updated: 2026-12-01
 featured: true
 priority: 6
-status: in-progress
+status: completed
 tags: [python, rag, information-retrieval, evaluation, llm, pytorch, legal-nlp, github-actions]
 github: "https://github.com/Ricko12vPL/rag-eval-aiact"
 ---
@@ -16,9 +16,13 @@ github: "https://github.com/Ricko12vPL/rag-eval-aiact"
 
 rag-eval-aiact answers questions about the EU AI Act (Regulation (EU) 2024/1689) with retrieval-augmented generation. The chatbot is the small part. Most of the work is the evaluation around it: a hand-written question set with gold legal units, separate retrieval and answer metrics, an ablation, confidence intervals on every number, and a CI gate that blocks retrieval regressions.
 
-The order of work is the point. The evaluation protocol was written and frozen before any metric was computed, and every later clarification went into a dated deviation log. The test split is sealed by hash and is run once.
+The order of work is the point. The evaluation protocol was written and frozen before any metric was computed, and every later clarification went into a dated deviation log. The test split was sealed by hash, opened once on 30 November 2026, and run once.
 
 It is not legal advice. The code is public under the MIT licence.
+
+## Result in One Paragraph
+
+On the 100-question test split, hybrid retrieval with a cross-encoder reranker reached recall@5 of 0.869 [0.798, 0.933] against 0.647 for BM25, but it was not distinguishable from dense retrieval alone (0.851). Claude Haiku 5.5, answering from the top five retrieved units, cited 0.809 of the gold units at a citation precision of 0.452, and abstained correctly on 23 of 25 unanswerable questions. The whole test run cost USD 0.128.
 
 ## Corpus and Legal Units
 
@@ -41,12 +45,14 @@ It is not legal advice. The code is public under the MIT licence.
 | Chunking ablation | Legal units against fixed 256-token windows with 32-token overlap, on the selected variant only. |
 | Retrieval metrics | recall@5 (the fraction of a question's gold units in the top 5, not an any-hit measure), MRR@10 and nDCG@10, on answerable questions. |
 | Selection rule | On dev, keep the variants within 0.03 recall@5 of the best, then take the highest MRR@10. 0.03 was chosen before any number because one dev question is worth about 0.026. |
-| Generation | One dated model snapshot, temperature 0, the top 5 retrieved units as context, every claim cited by its unit reference in square brackets, and an exact `NOT_IN_DOCUMENT` answer when the context is not enough. |
+| Generation | Claude Haiku 5.5 with thinking disabled and 512 output tokens, the top 5 retrieved units as context, every claim cited by its unit reference in square brackets, and an exact `NOT_IN_DOCUMENT` answer when the context is not enough. |
 | Answer metrics | Citation precision and recall, abstention accuracy and false-abstention rate. |
 | LLM judge | Optional. It counts only if it agrees with 60 blinded human labels at Cohen's kappa of at least 0.60; otherwise it is left out. |
 | Uncertainty | 95% bootstrap intervals (10,000 resamples) and Wilson intervals for proportions. Variants are compared with a paired bootstrap, and a difference is called a difference only when its interval excludes zero. |
 | Test run | Once, after the dev selection and only on my instruction. A restart is allowed for an infrastructure error, never because of the numbers, and each one is logged. |
 | Cost | A hard cap of USD 20 for all API calls, with a ledger that reserves each request's worst case before it is sent. |
+
+**One amendment.** The frozen protocol named OpenAI's GPT-5.4 mini as the generator. On 30 November, before any API call or generated answer, I switched generation and the judge to Claude Haiku 5.5, because I chose to pay for API access through an Anthropic account; the original model was still available. The amendment is in the deviation log. One consequence: this API version rejects `temperature`, so each answer is a single sample at default sampling, and a rerun can give different answers.
 
 ## Dev Selection Run
 
@@ -60,30 +66,82 @@ On 15 November the four retrieval variants ran once on the dev split, to choose 
 | Hybrid + reranker | legal units | 0.864 [0.759, 0.952] | 0.708 [0.599, 0.814] | 0.742 [0.650, 0.830] |
 | Hybrid + reranker | fixed 256/32 | 0.693 [0.553, 0.825] | 0.434 [0.335, 0.539] | 0.522 [0.435, 0.612] |
 
-Brackets are 95% bootstrap intervals.
+Brackets are 95% bootstrap intervals. On dev no other variant came within 0.03 recall@5 of hybrid + reranker, so it was selected and frozen. On test, dense retrieval landed inside that margin; see below.
 
-- **Selected and frozen:** hybrid + reranker on legal units. No other variant came within 0.03 of it.
-- **Paired differences in recall@5:** the reranked hybrid against BM25, +0.250 [0.105, 0.395]; legal units against fixed windows with the same retriever, +0.171 [0.013, 0.329]. Both intervals exclude zero.
-- **Not a difference:** dense against BM25, +0.171 [−0.013, 0.355]. Its interval includes zero, so under the protocol's own rule it is not reported as a win.
+## Test Run: Retrieval
+
+The sealed split was run once on 30 November: 75 answerable and 25 unanswerable questions.
+
+| Retrieval | Chunking | recall@5 | MRR@10 | nDCG@10 |
+|---|---|---|---|---|
+| BM25 | legal units | 0.647 [0.540, 0.753] | 0.518 [0.427, 0.611] | 0.557 [0.470, 0.645] |
+| Dense | legal units | 0.851 [0.769, 0.924] | 0.732 [0.649, 0.810] | 0.755 [0.679, 0.825] |
+| Hybrid | legal units | 0.776 [0.684, 0.862] | 0.597 [0.512, 0.683] | 0.643 [0.561, 0.722] |
+| Hybrid + reranker | legal units | 0.869 [0.798, 0.933] | 0.732 [0.653, 0.809] | 0.756 [0.686, 0.825] |
+| Hybrid + reranker | fixed 256/32 | 0.767 [0.673, 0.853] | 0.461 [0.384, 0.539] | 0.542 [0.470, 0.613] |
+
+- **Pre-registered comparisons, paired recall@5 differences.**
+  - The reranked hybrid against BM25: +0.222 [0.129, 0.320].
+  - Dense against BM25: +0.204 [0.100, 0.311].
+  - Hybrid against BM25: +0.129 [0.042, 0.218].
+  - Legal units against fixed windows with the same retriever: +0.102 [0.027, 0.184].
+  - All four intervals exclude zero. The gap in MRR@10 between legal units and fixed windows is larger still: 0.732 against 0.461.
+- **Exploratory, not pre-registered.**
+  - The reranker's lead over dense retrieval alone is small and not separated: +0.018 [−0.036, 0.071].
+  - Fusing BM25 into the dense list without a reranker made recall worse: −0.076 [−0.153, −0.007] against dense.
+- **What changed from dev.** On dev, dense trailed the selected variant by 0.079. On test the gap is 0.018. The test run does not show that the cross-encoder over 50 candidates adds anything over dense retrieval on this corpus, and it costs about 30 times the retrieval latency.
+
+## Test Run: Answers
+
+Every configuration went through generation, so each answer metric can be read against its retrieval.
+
+| Retrieval | Chunking | citation precision | citation recall | abstention accuracy | false abstention |
+|---|---|---|---|---|---|
+| BM25 | legal units | 0.405 [0.328, 0.483] | 0.640 [0.533, 0.747] | 0.880 [0.700, 0.958] | 0.173 [0.104, 0.274] |
+| Dense | legal units | 0.509 [0.434, 0.586] | 0.798 [0.707, 0.880] | 1.000 [0.867, 1.000] | 0.040 [0.014, 0.111] |
+| Hybrid | legal units | 0.436 [0.359, 0.514] | 0.702 [0.600, 0.800] | 0.960 [0.805, 0.993] | 0.080 [0.037, 0.164] |
+| Hybrid + reranker | legal units | 0.452 [0.390, 0.517] | 0.809 [0.727, 0.887] | 0.920 [0.750, 0.978] | 0.000 [0.000, 0.049] |
+| Hybrid + reranker | fixed 256/32 | 0.396 [0.336, 0.457] | 0.771 [0.680, 0.858] | 1.000 [0.867, 1.000] | 0.067 [0.029, 0.147] |
+
+- **Better retrieval mostly showed up as fewer false abstentions and higher citation recall.** With BM25 context the model refused 17% of answerable questions; with the selected configuration, none.
+- **The selected configuration is not best on every column.** Dense has the higher citation precision, and dense and fixed windows abstained correctly on all 25 unanswerable questions.
+- **Citation precision stayed below 0.51 everywhere.** The gold sets are minimal, and the model adds supporting units that are not in them. Recitals make up 68 of the 115 extra citations for the selected configuration.
+
+## What Goes Wrong
+
+I grouped the twelve lowest-scoring test answers of the selected configuration by the stage that failed:
+
+| Stage | Answers | What happened |
+|---|---|---|
+| Retrieval | 6 | No gold unit in the top 5. In four cases the context was mostly recitals, and the model answered from them instead of abstaining. |
+| Citation format | 4 | The gold unit was retrieved and the answer is correct, but it cites a sub-point such as `[Art. 7(3)(a)]`, which is not a unit reference, so it scores 0 under the strict rule. Mapping sub-points to their paragraph (exploratory) would raise citation recall from 0.809 to 0.862. |
+| Abstention format | 2 | Unanswerable questions where the model correctly said the detail is missing, but explained why instead of answering only `NOT_IN_DOCUMENT`, which counts as not abstaining. |
+
+Half of these failures are retrieval, and half are the model not following an output format exactly. The strict scoring rule was fixed in advance, and I report it as fixed rather than relaxing it after seeing the answers.
+
+## Cost and Latency
+
+- **Cost.** The test run, 500 answers across the five configurations, cost USD 0.128. All paid calls in the project, including the pilot and the dev answers, cost USD 0.148 of the USD 20 cap. Every answer finished normally, and no call was retried.
+- **Latency.** Per query at the median, the reranker took about 8.3 s of retrieval against about 0.28 s for dense retrieval, on a 2018 MacBook Pro CPU while other work ran on the same machine. Generation took about 2.2 s for every configuration. Treat these as rough numbers.
 
 ## CI Gate
 
 Every push to main and every pull request runs lint, the source and question checks and the unit tests. Whenever code, data or dependencies change, a separate gate workflow re-runs dev retrieval for the frozen configuration and fails when total per-question recall@5 drops by more than one question's worth against the stored baseline: with 38 questions, a mean loss above about 2.6 percentage points. Model weights and embeddings are cached under exact keys (repository, revision, platform and lock-file hash), so a cache can never quietly serve a different model.
 
+The gate is shown working, not only described. [Pull request #1](https://github.com/Ricko12vPL/rag-eval-aiact/pull/1) deliberately reranks only the hybrid top 5 instead of the top 50. Its unit tests pass, and the retrieval gate failed with `recall@5 loss 3.5000 question-equivalents (limit 1.0)`. The pull request was closed without merging.
+
 ## Use of AI in This Project
 
-I state this the same way the repository does. The code so far and the first draft of the protocol were written by Claude Code and are awaiting my line-by-line review. The dev and test questions are mine, and I decided and froze the protocol.
+I state this the same way the repository does. Claude Code wrote the code and the first draft of the protocol. On 30 November I reviewed the metric and evaluation code with it, line by line: metrics, answer metrics, bootstrap, the gate, the judge, evaluation and answer scoring. Two input checks found in that review were added afterwards and change no reported number. The dev and test questions are mine. I decided and froze the protocol, chose the model amendment, and authorised the single test run.
 
-One exposure is disclosed in the repository: during a question-quality review, Claude Code read an earlier dev file, 22 of whose questions later moved into the test split. It has not read the current test file. Because every retrieval and generation setting was fixed in the protocol before any metric, the risk is limited, but the exposure will be reported with the results.
+Two exposures are disclosed in the repository. During a question-quality review, Claude Code read an earlier dev file, 22 of whose questions later moved into the test split. And after the test run had finished and its outputs were written, Claude Code read test questions and answers to write the error analysis; nothing was changed afterwards. Because every setting was fixed before the test run, the risk is limited, but not removed.
 
 ## Status
 
-As of 30 November 2026 (last commit 16 November):
+Completed on 30 November 2026. The sealed test split has been run once, and the results, error analysis and cost are in the repository; `make eval` rebuilds every table above from the committed traces, with no models and no API calls.
 
-- **Done:** pinned corpus and parser, the question set and sealed split, the frozen protocol, the dev retrieval run and the configuration choice, plus the code for generation, answer metrics, the cost ledger, the CI gate and the report. CI and the retrieval gate are green.
-- **Not done:** no generation API call has been made, so there are no answer metrics yet, and the test split has not been opened.
-- **Next:** a cost pilot on ten dev questions, then the single test run.
+One optional part is not reported: the faithfulness judge. Its 60-item blinded dev pool is ready, but it counts only after I hand-label the pool and the judge agrees with me at Cohen's kappa of at least 0.60. Until then there is no faithfulness number, by design.
 
 ## Tech Stack
 
-Python 3.12, uv, bm25s, PyTorch, Hugging Face transformers, BGE-M3 and BGE reranker v2-m3, NumPy, pydantic, lxml, the OpenAI Responses API, pytest, Make and GitHub Actions.
+Python 3.12, uv, bm25s, PyTorch, Hugging Face transformers, BGE-M3 and BGE reranker v2-m3, NumPy, pydantic, lxml, the Anthropic Messages API (Claude Haiku 5.5), pytest, Make and GitHub Actions.
