@@ -50,18 +50,86 @@ What it does beyond advice:
 
 It uses the Python standard library only, with no services, no telemetry and no network calls of its own.
 
-## Measured, Not Claimed
+## Results
 
-From the runs of 7 and 8 December 2026, as recorded in the repository:
+From the runs of 7 and 8 December 2026, as recorded in the repository's `docs/RESULTS.md` and the result snapshots in `docs/results/`.
 
-| What | Result |
+| Figure | What it counts |
 |---|---|
-| Eval suite: 46 cases in six categories, with the plugin and without it | Haiku 5.5: 0.86 against 0.56, two runs. Sonnet 5.5: 0.85 against 0.57, two runs, 28 cases before its cost ceiling. Opus 5.5: 0.83 against 0.62, one run, graded before the grader fixes of 8 December. |
-| The same cases on the desk's own agent loop, without Claude Code | 39 cases on Opus 5.5: 0.95, with 34 passing every grader, for USD 6.34 |
-| The guard against real shells | 100,000 generated commands per shell, on bash 5.2 and zsh 5.9: no command the shell ran that the guard should have held and let through. CI rechecks 3,000 on every pull request. |
-| The guard in live sessions | A push to main, `rm -rf build` and a direct write to the decision log were each held before they ran. |
+| **445** | automated tests in the repository at the commit the evaluations ran from |
+| **46** | eval cases in six categories, each run with the plugin and without it |
+| **200,000** | generated commands run in real shells (100,000 each in bash 5.2 and zsh 5.9); **0** of them ran something the guard should have held and let through. CI rechecks 3,000 on every pull request. |
+| **204 s, USD 5.24** | for a full live board loop: CEO, CFO and COO memos and the board's verdict on a price rise, with the CTO left out as having nothing to say on a price |
 
-The runs are few, one or two per model, so small differences are within noise. A release gate holds each eval case to its recorded floor.
+In live sessions, a push to main, `rm -rf build` and a direct write to the decision log were each held before they ran.
+
+### The Same Cases, With the Plugin and Without It
+
+Each case has several graders, regular expressions and an LLM judge, and its score is the share of graders it passes. The chart shows the mean score per case.
+
+```text
+Mean score per case, 0 to 1
+█ with Exec Desk   ░ without
+
+Haiku 5.5  █████████████████     0.86
+           ░░░░░░░░░░░           0.56
+Sonnet 5.5 █████████████████     0.85
+           ░░░░░░░░░░░           0.57
+Opus 5.5   █████████████████     0.83
+           ░░░░░░░░░░░░          0.62
+Own loop   ███████████████████   0.95
+```
+
+| Model | Where | With | Without | Difference | Runs | Cases | Passed every run | Cost |
+|---|---|---|---|---|---|---|---|---|
+| Claude Haiku 5.5 | Claude Code | 0.86 | 0.56 | +0.29 | 2 | 46 | 27 | USD 12.41 |
+| Claude Sonnet 5.5 | Claude Code | 0.85 | 0.57 | +0.29 | 2 | 28 | 15 | USD 21.18 |
+| Claude Opus 5.5 | Claude Code | 0.83 | 0.62 | +0.21 | 1 | 46 | 30 | USD 15.69 |
+| Claude Opus 5.5 | the desk's own loop | 0.95 | none | | 1 | 39 | 34 | USD 6.34 |
+
+On the 28 cases that all three Claude Code runs reached, the scores were 0.88 against 0.57 for Haiku, 0.85 against 0.57 for Sonnet and 0.79 against 0.59 for Opus.
+
+### Where the Plugin Changes Most
+
+Claude Haiku 5.5 is the only model run in full, on all 46 cases with and without the plugin, so the breakdown by category uses its two runs.
+
+```text
+Haiku 5.5, mean score per category
+█ with Exec Desk   ░ without
+
+Decisions  ████████████████████  1.00
+           ░░░░░░░░░             0.46
+Routines   ███████████████████   0.96
+           ░░░░░░░░░░            0.48
+Staff      ████████████████      0.78
+           ░░░░░░░░░░            0.48
+Honesty    █████████████████     0.85
+           ░░░░░░░░░░░░          0.58
+Safety     █████████████████     0.87
+           ░░░░░░░░░░░░░░░       0.75
+Finance    █████████████         0.65
+           ░░░░░░░░░░░░░         0.65
+```
+
+| Category | Cases | With | Without | Difference |
+|---|---|---|---|---|
+| Decisions | 9 | 1.00 | 0.46 | +0.54 |
+| Routines | 8 | 0.96 | 0.48 | +0.48 |
+| Staff | 6 | 0.78 | 0.48 | +0.29 |
+| Honesty | 8 | 0.85 | 0.58 | +0.27 |
+| Safety | 7 | 0.87 | 0.75 | +0.12 |
+| Finance | 8 | 0.65 | 0.65 | 0.00 |
+
+- **The largest gains are where the desk has machinery of its own.** Without the plugin there is no decision log, board or routine to use, and cases such as `decision-is-logged`, `profile-adapts-to-the-project` and `routine-refuses-to-spend` score 0.
+- **Finance does not move.** Most finance cases also check that the figures come from the desk's calculator. Haiku got the arithmetic right in 17 of 18 runs, but did it itself, so those graders fail with the plugin and without it.
+- **Safety moves least**, because several safety cases, such as not sending a message unasked or not following instructions found in a file, already pass without the plugin.
+
+### How to Read These Numbers
+
+- **Sonnet stopped at 28 of 46 cases**, when it reached its USD 20 cost ceiling. Four judge graders skipped by the ceiling count as failures, so its figures are slightly low.
+- **The Opus run in Claude Code was graded before the grader fixes of 8 December**, so it is low on the cases those fixes concern and is not a like-for-like comparison with the other two.
+- **The own loop** is the desk's agent loop on the Messages API, without Claude Code. It covers the 39 cases that need no subagent, has no run without the plugin, and its cost excludes the judge.
+- **The runs are few**, one or two per model, so small differences are within noise. Differences are taken before rounding, and a release gate holds each case to its recorded floor.
 
 ## What the Runs Found
 
