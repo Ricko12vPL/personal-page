@@ -1,0 +1,48 @@
+---
+slug: starting-rag-eval-aiact
+title: "Starting rag-eval-aiact: The Protocol Before the Chatbot"
+description: "The day I froze the evaluation protocol of a RAG system over the EU AI Act, before any metric existed, and then ran the four retrieval variants once on the dev split to choose one."
+date: 2026-11-15
+published: true
+tags: [rag, information-retrieval, evaluation, llm, python, legal-nlp]
+---
+
+*Written on 12 December 2026 and dated to the day the protocol was frozen and the dev run happened. How it ended is in [Finishing rag-eval-aiact](/blog/finishing-rag-eval-aiact); every number is on the [project page](/projects/rag-eval-aiact).*
+
+## The Idea
+
+I wanted a first AI/ML project in which the model is the easy part. A chatbot that answers questions about the EU AI Act with retrieval-augmented generation is the quick part. Knowing whether to trust its answers is the rest of the project. So rag-eval-aiact is built around its evaluation, and the chatbot sits inside it.
+
+## Day One: 15 November
+
+Everything below happened on one day, in this order.
+
+- **The corpus.** The English text of Regulation (EU) 2024/1689, pinned to one Publications Office file and checked by SHA-256 on every rebuild. A parser splits it into 894 legal units with stable IDs, such as `art-6-1` for Article 6(1). Tests check that no character is dropped or duplicated.
+- **The questions.** 150 English questions I wrote from the official text, each with the minimal set of legal units that answers it. A quarter of them are unanswerable on purpose, to test whether the system says so. They were split 50 for dev and 100 for test by a seeded procedure, and the test file was sealed by its hash.
+- **The protocol.** Before any metric existed, I froze:
+  - the four retrieval variants (BM25, dense, hybrid, and hybrid with a reranker),
+  - the chunking ablation (legal units against fixed 256-token windows),
+  - the metrics (recall@5, MRR@10, nDCG@10, citation precision and recall, abstention),
+  - 95% bootstrap intervals and paired comparisons,
+  - the rule for choosing a configuration,
+  - a USD 20 cap on API spending,
+  - and the rule that the test split is run once, on my instruction.
+
+  Later changes go into a dated deviation log.
+
+## The Dev Run
+
+The same evening, the four variants ran once on the 38 answerable dev questions. The rule fixed in advance was to keep every variant within 0.03 recall@5 of the best, then take the highest MRR@10.
+
+- Hybrid retrieval with a reranker scored 0.864 recall@5, against 0.785 for dense retrieval and 0.614 for BM25.
+- No other variant came within 0.03, so the reranked hybrid was selected and frozen.
+- On the same retriever, legal units beat fixed windows by +0.171 recall@5, with a paired interval that excluded zero.
+- Dense against BM25 did not separate: +0.171, but its interval included zero, so under the protocol it is not called a win.
+
+With 38 questions the intervals are wide, and that is the point of having a sealed test split.
+
+## What Came Next
+
+The next day, the generation code, the answer metrics, the cost ledger and a CI gate that fails a pull request when dev recall drops were added. No API call was made, and the test split stayed sealed until 30 November.
+
+Claude Code wrote the code and the first draft of the protocol. I wrote the questions and froze the protocol.

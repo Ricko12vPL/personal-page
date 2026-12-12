@@ -42,7 +42,7 @@ These are enforced in code wherever possible, not just written in instructions.
 - **Two runners, one owner per status.** The cloud runner owns packages that are ready to send; the Mac owns anything that needs me. Neither touches the other's packages.
 - **Forms are the hard part.** Applicant-tracking systems differ and change their markup (comboboxes, hidden file inputs, fields re-rendered while you type), so field detection keeps being extended; the hardest forms needed many attempts, and a few I finished by hand. The suite has 94 Python tests, including fixture forms for the awkward cases.
 - **Read-back before Submit.** Typing a value is not the same as the page accepting it, so every field is read back, and a mismatch stops the submission.
-- **Pausing works.** On 17 October I paused everything. While it was paused I released only the forms I named, one at a time, and everything else stayed held. It is still paused.
+- **Pausing works.** On 17 October I paused everything. While it was paused I released only the forms I named, one at a time, and everything else stayed held. The runners are still paused.
 
 ## First Days
 
@@ -50,7 +50,9 @@ In its first three days, by 18 October, the job store held 25,739 postings, 388 
 
 ## Status
 
-Paused since 17 October 2026: no runner opens or submits a form until I resume it. While paused, a loop on my Mac kept running only the read-only mailbox check, until 30 November; the scheduled GitHub workflows are switched off. It is a personal tool, not a product.
+Paused since 17 October 2026: no runner opens or submits a form until I resume it, and the scheduled GitHub workflows are switched off.
+
+The pause covers the runners, not every application. On 26 October, outside the pipeline, Claude in Chrome filled and sent 19 applications on one job board for AI contract work, in a browser session where I was logged in; the repository records each one. While paused, a loop on my Mac kept running only the read-only mailbox check, until 30 November.
 
 ## Tech Stack
 

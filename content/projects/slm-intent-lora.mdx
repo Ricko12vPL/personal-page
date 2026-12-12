@@ -5,7 +5,8 @@ description: "A QLoRA fine-tune of Gemma 4 E2B for 77-way banking intent classif
 summary: "A QLoRA fine-tune of Gemma 4 E2B for 77-way banking intent classification."
 date: 2026-12-01
 updated: 2026-12-12
-featured: false
+featured: true
+priority: 8
 status: in-progress
 tags: [python, llm, fine-tuning, lora, pytorch, nlp, evaluation, llama-cpp]
 github: "https://github.com/Ricko12vPL/slm-intent-lora"
@@ -69,6 +70,7 @@ As of 12 December 2026 (last commit 1 December):
 
 - **Done:** pinned data and splits, the frozen protocol, the leak audit, the TF-IDF grid and the three zero-shot baselines on validation, and the code for label scoring, GGUF conversion and llama.cpp evaluation.
 - **Not done:** the QLoRA training on a Kaggle T4 GPU (two seeds, three epochs), the quantised model and its size and latency, and the single test run. There is no result for the primary system yet.
+- **Next: the fine-tune.** Training comes next, then the GGUF build and the single test run. This page will be updated with the fine-tune and test results when they exist.
 
 ## Use of AI in This Project
 

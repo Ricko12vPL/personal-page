@@ -1,0 +1,48 @@
+---
+slug: starting-slm-intent-lora
+title: "Starting slm-intent-lora: Can a Small Fine-Tuned Model Beat TF-IDF?"
+description: "My second AI/ML project: a QLoRA fine-tune of Gemma 4 E2B for banking intent classification. On day one the protocol was frozen, a leak audit ran, and the baselines set the bar. The fine-tune comes next."
+date: 2026-12-01
+published: true
+tags: [llm, fine-tuning, lora, nlp, evaluation, python, pytorch]
+---
+
+*Written on 12 December 2026 and dated to the day the project started. The current state is on the [project page](/projects/slm-intent-lora).*
+
+## The Question
+
+The day after [rag-eval-aiact](/blog/finishing-rag-eval-aiact) was finished, I started a second AI/ML project with the same order of work and a narrower question.
+
+The data is BANKING77, a public set of customer banking queries labelled with 77 intents. Does a QLoRA fine-tune of a small open model, Gemma 4 E2B, classify them more accurately than:
+
+- a TF-IDF baseline;
+- the same model without fine-tuning;
+- Claude Haiku 5.5 and Claude Opus 5.5 used zero-shot?
+
+And what does the fine-tuned model cost to run on a laptop once it is quantised to 4 bits?
+
+## Day One: 1 December
+
+- **Data, pinned and split.** The dataset is pinned to one revision with file hashes. The training file is split 90/10 into 9,002 rows for fitting and 1,001 for validation. The 3,080-row test file is sealed: the loader refuses it without an explicit flag and a matching hash.
+- **The protocol, frozen before any number.** It fixes the systems, the prompts, the label scoring, the fine-tuning settings, how the model and the seed are selected on validation, and the single test run. Later changes go into a dated deviation log.
+- **A leak audit first.** Its outputs and consequence were fixed before it ran. 25 test rows have an exact copy in training, and 726 of 3,080 have a near duplicate. Nothing is removed, but the final report will add accuracy on the test rows without one.
+- **Training on Kaggle, not on the Mac.** 4-bit QLoRA needs CUDA, so training runs on a Kaggle T4 GPU, and the Mac does the evaluation, conversion and serving.
+
+## The Bar to Beat
+
+The baselines ran on the validation split the same day. These are validation numbers, used to select and pilot, not the test result:
+
+| System | Accuracy (95% interval) |
+|---|---|
+| TF-IDF + logistic regression | 0.911 [0.893, 0.928] |
+| Claude Opus 5.5, zero-shot | 0.865 [0.843, 0.886] |
+| Claude Haiku 5.5, zero-shot | 0.751 [0.724, 0.778] |
+| Gemma 4 E2B, zero-shot | 0.655 [0.626, 0.684] |
+
+A tuned TF-IDF model is ahead of every zero-shot system on validation, including Opus. That is the bar: the fine-tuned small model has to beat a linear model on word and character n-grams to justify itself.
+
+## What Comes Next
+
+The fine-tune is next: QLoRA with two seeds and three epochs, selected on validation. Then the merged model is quantised to Q4_K_M and served with llama.cpp, with its size and latency measured, and the sealed test split is run once. The project page will carry the fine-tune and test results when they exist.
+
+Claude Code drafts the code and documents. The decisions, from the model to the baselines and the freeze, are mine and are dated in the repository.

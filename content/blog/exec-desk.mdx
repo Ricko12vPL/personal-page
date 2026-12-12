@@ -1,0 +1,57 @@
+---
+slug: exec-desk
+title: "Exec Desk: An Agent Team for Claude Code, Measured Against Claude Without It"
+description: "Two days of building Exec Desk, a Claude Code plugin with four role agents, an independent board, routines and a guard on irreversible actions, and what live runs and a 46-case eval suite found."
+date: 2026-12-08
+published: true
+tags: [ai-agents, claude-code, llm, evaluation, python, open-source]
+---
+
+*Written on 12 December 2026 and dated to the second of the two build days. Every figure is as recorded in the [repository](https://github.com/Ricko12vPL/claude-code-skills); the overview is on the [project page](/projects/claude-code-skills).*
+
+## From a Skills Collection to a Desk
+
+claude-code-skills started in October 2025 as a few Skills for Claude Code. On 28 November 2026 they were refreshed, and a hedge-fund blueprint Skill was added. On 7 December an AI-engineering Skill came in, and so did a second plugin: Exec Desk.
+
+Exec Desk runs in its own terminal beside the session where a product is built.
+
+- A coordinator takes a question.
+- Four role agents (CEO, COO, CFO and CTO) write independent position memos.
+- An independent board challenges them, and I decide.
+- Each decision is logged with an owner, an expected outcome and a review date. The log is append-only and hash-chained, so the desk and each role can later be scored on how things turned out.
+
+## The Part That Matters: The Guard
+
+An agent team that can push, deploy or delete is only useful if it cannot do those things by accident.
+
+- **Held by pattern.** A hook recognises common irreversible commands by pattern: pushes to main, production deploys, migrations and recursive deletes. It holds each one for confirmation unless a logged decision covers it.
+- **Refused when nobody is watching.** In unattended routines it refuses instead of asking.
+- **Advisers confined.** The advisers can write only in the desk's own directories, enforced by a hook rather than a prompt.
+- **Changes as drafts.** A staff agent makes changes in its own worktree and opens draft pull requests; merging and deploying stay with me.
+
+Pattern matching has limits, and the documentation names them: a command the patterns do not know is not held. To check the patterns against what shells actually run, 100,000 generated commands per shell were run on bash 5.2 and zsh 5.9. None of them was a command the shell ran that the guard should have held but let through.
+
+## What the Measurements Say
+
+The eval suite has 46 cases in six categories, each run with the plugin and without it:
+
+| Model | With Exec Desk | Without | Runs |
+|---|---|---|---|
+| Haiku 5.5 | 0.86 | 0.56 | two |
+| Sonnet 5.5 | 0.85 | 0.57 | two, 28 cases before its cost ceiling |
+| Opus 5.5 | 0.83 | 0.62 | one, graded before the grader fixes of 8 December |
+
+On the desk's own agent loop, without Claude Code, 39 cases on Opus 5.5 scored 0.95 for USD 6.34. These are one or two runs per model, so small differences are within noise.
+
+## What the Live Runs Found
+
+The live runs on 7 and 8 December were there to find defects, and they did.
+
+- **A guard that was too eager.** It held a read of its own files, a command its own setup tells the model to run, and a connector call whose name contained "or", which it took for a write word. Each was fixed, with a test where one could be written.
+- **A source claimed but not used.** An answer said a figure came from the desk's calculator when nothing had run. The rule now is that a script may be named as a source only if it ran in that conversation.
+- **A rule that does not hold on every model.** Haiku's runway and break-even answers were right in 17 of 18 runs, but they came from its own arithmetic, not the calculator. The rule that every figure comes from the calculator does not hold on Haiku yet.
+- **Graders that were wrong.** One grader missed a script held in a shell variable, and one rejected a correct answer.
+
+## Not Covered Yet
+
+Not covered yet: three runs per model, Opus graded by the fixed graders, Sonnet on the 18 cases its cost ceiling cut, and a run of the desk session itself. Exec Desk was built with Claude Code, and the evaluations use Claude models both as the system under test and, for some graders, as the judge.

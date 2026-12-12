@@ -1,0 +1,36 @@
+---
+slug: pausing-job-agent
+title: "Pausing job-agent: What Stopped, and What Kept Running"
+description: "Two days after starting job-agent I paused every runner with one setting. What the pause held, the one evening it was opened form by form, the browser session outside it, and the mailbox loop that kept going."
+date: 2026-10-17
+published: true
+tags: [ai-agents, automation, claude, playwright, python]
+---
+
+*Written on 12 December 2026 and dated to the day of the pause. How the system works is in [Starting job-agent](/blog/starting-job-agent) and on the [project page](/projects/job-agent).*
+
+## The Pause
+
+On 17 October 2026 at 15:22 I told job-agent to stop. One line in its configuration, `stop: true`, now reads: no runner opens or submits forms until I say resume.
+
+A pause only counts if it is enforced where the click happens. Before every Submit, the bot re-reads the repository, and if a pause or hold is set, it does not click. That is why one setting is enough to stop both the cloud runner and the one on my Mac.
+
+## One Evening, Opened by Name
+
+That evening a few forms still needed me in the browser. The pause was not lifted. Instead, it was opened for one named package at a time, each time with everything else held, and then restored. The commits show the pattern several times between 18:38 and 21:28. Each opening is a commit that names the package, and each one ends with "pause restored".
+
+The same evening the runner learned that a paused Mac still reads confirmation e-mails and records the Submit presses I make myself. It only reads; it never opens a form.
+
+## What the Pause Did Not Cover
+
+A pause on the runners is not a pause on every application, and I would rather say so than let the status line imply it.
+
+- **26 October.** Outside the pipeline, Claude in Chrome filled and sent 19 applications on one job board for AI contract work, in a browser session where I was logged in. The repository records each of them, with two more left waiting for my answer. No runner was involved, and the runners stayed paused.
+- **The mailbox loop.** The read-only mailbox check kept running on my Mac every five minutes until 30 November, logging "submitter paused" on each run. Its commits stopped on 19 October, because a stale git lock kept the results uncommitted until 30 November, when 33 confirmations were committed at once.
+- **The cloud.** The scheduled GitHub workflows are switched off. A few read-only collection runs were started by hand in late October and early November.
+
+The project page first said that the mailbox check "last ran on 19 October", because that is where the commits stop. The run log says otherwise, and the page now follows the run log.
+
+## Where It Stands
+
+The runners are still paused. When I resume, it will be a commit that flips one line, and the history above stays in the repository.

@@ -1,0 +1,80 @@
+---
+slug: finishing-rag-eval-aiact
+title: "Finishing rag-eval-aiact: One Sealed Test Run, Reported as It Came Out"
+description: "My RAG system over the EU AI Act is done: a protocol frozen before any metric, a sealed 100-question test split run once, and a result that did not quite match the dev split. What the numbers say, what goes wrong, and what it cost."
+date: 2026-12-01
+published: true
+tags: [rag, information-retrieval, evaluation, llm, python, legal-nlp]
+---
+
+*The full tables, with every interval, are on the [project page](/projects/rag-eval-aiact) and in the [repository](https://github.com/Ricko12vPL/rag-eval-aiact).*
+
+## What I Built, and Why the Chatbot Is the Small Part
+
+rag-eval-aiact answers questions about the EU AI Act with retrieval-augmented generation. Building a RAG chatbot is not hard any more. Knowing whether its answers can be trusted is. So most of the project is the evaluation:
+
+- 150 questions I wrote from the official text, each with the minimal set of legal units that answers it.
+- A quarter of them unanswerable on purpose, to measure whether the model says so.
+- Retrieval and answer metrics measured separately, so a bad answer can be traced to the stage that failed.
+- A CI gate that fails a pull request when retrieval gets worse.
+
+## Rules Before Numbers
+
+On 15 November, before any metric existed, I froze the protocol:
+
+- the four retrieval variants,
+- the chunking ablation,
+- the metrics and intervals,
+- the rule for choosing a configuration on dev,
+- and the rule that the test split is run once, on my instruction.
+
+The test file was sealed by its SHA-256, and the loader refuses it without an explicit unseal flag. Every later clarification went into a dated deviation log.
+
+The largest entry in that log is a model change. The protocol named OpenAI's GPT-5.4 mini. On 30 November, before any API call, I switched to Claude Haiku 5.5, because I chose to pay through an Anthropic account. It is recorded with its consequence: this API rejects `temperature`, so each answer is a single sample.
+
+## What Dev Said, and What Test Said
+
+On dev, the selection rule picked hybrid retrieval with a cross-encoder reranker. It led dense retrieval by 0.079 recall@5, and no other variant came within the 0.03 margin.
+
+On the sealed test split, the picture changed:
+
+- **The pre-registered comparisons held.** The reranked hybrid beat BM25 by +0.222 recall@5 [0.129, 0.320]. Legal units beat fixed 256-token windows by +0.102 [0.027, 0.184], with a larger gap in MRR@10 (0.732 against 0.461).
+- **The reranker's lead over dense retrieval shrank to +0.018** [−0.036, 0.071], which is no separation at all. On this corpus, the test run does not show that the reranker adds anything over a good dense retriever. It costs about 30 times the retrieval latency.
+- **Fusing BM25 into the dense list without a reranker made recall worse**, not better. That comparison, like the previous one, was not pre-registered, and I report both as exploratory.
+
+I am keeping the selected configuration, because the rule was fixed before the numbers. But the honest headline is the second bullet, not the first.
+
+## What Goes Wrong
+
+The answer model cited 0.809 of the gold units, at a citation precision of 0.452. It abstained correctly on 23 of 25 unanswerable questions. Precision stayed below 0.51 in every configuration. The model cites supporting units that are not in the minimal gold set, and recitals make up 68 of 115 of those extra citations.
+
+The error analysis in the repository sorts the twelve lowest-scoring answers of the selected configuration by the stage that failed:
+
+- **Six were retrieval misses.** No gold unit made the top five, and in four of them the model answered from recitals instead of abstaining.
+- **Four were correct answers that cited a sub-point** such as `[Art. 7(3)(a)]`, which is not a unit reference, so they score zero.
+- **Two were correct refusals written as explanations** instead of the exact `NOT_IN_DOCUMENT`.
+
+So half of the worst failures are format, not knowledge. I left the strict rule as it was frozen. Mapping sub-points to their paragraph would raise citation recall from 0.809 to 0.862, and I report that only as an exploratory number.
+
+## What It Cost
+
+The test run, 500 answers across five configurations, cost USD 0.128. Every paid call in the project, including the pilot and the dev answers, cost USD 0.148 of a USD 20 cap. A ledger reserved the worst-case cost of each request before it was sent.
+
+The CI gate is shown working, not only described. A pull request that reranks only the top 5 instead of the top 50 passes its unit tests. It fails the gate with a recall@5 loss of 3.5 question-equivalents, against a limit of 1.0, and it was closed without merging.
+
+## What Is Not Done
+
+- **The faithfulness judge is not reported.** It counts only once I hand-label 60 blinded dev answers and the judge agrees with me at Cohen's kappa of at least 0.60. Until then there is no faithfulness number.
+- **No independent legal review.** I wrote the questions and the gold units myself.
+- **Wide intervals.** With 75 answerable test questions, the intervals are 10 to 25 points wide, and most differences between configurations are not separated.
+
+## How AI Was Used
+
+Claude Code wrote the code and the first draft of the protocol. I wrote the questions, froze the protocol, chose the model change and authorised the single test run. On the last day I reviewed the metric and evaluation code with it, line by line.
+
+Two exposures are disclosed in the repository:
+
+- Before the split, Claude Code read an earlier dev file, 22 of whose questions ended up in test.
+- After the run, Claude Code read test answers to write the error analysis above.
+
+Nothing was changed after the test run.

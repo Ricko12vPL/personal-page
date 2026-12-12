@@ -1,0 +1,39 @@
+---
+slug: alpha-lab-first-real-data-sweep
+title: "Alpha Lab's First Real-Data Sweep: The Path Works, and There Is No Edge"
+description: "Three weeks after starting Alpha Lab, the first sweep on real returns tested that the whole research path works end to end. It does, and the strategy it ran has no edge. Plus the November spike for the execution engine."
+date: 2026-10-19
+published: true
+tags: [quantitative-research, research-integrity, backtesting, python, statistics]
+---
+
+*Written on 12 December 2026 and dated to the day of the sweep. The figures are as recorded in Alpha Lab's F3 report; the current state is on the [Alpha Lab project page](/projects/alpha-lab).*
+
+## Why Run a Strategy Expected to Fail
+
+When I [started Alpha Lab](/blog/starting-alpha-lab), the trial ledger was empty and real data had been used only for correctness checks and timings. After phase F3 was merged, I approved the first sweep on real returns. It was not a research hypothesis. It was a test that the whole path works: data, engine, sweep, the integrity statistics, the credibility card and the ledger, run from main and logged before anyone read the result.
+
+The workload was the reference strategy from F1: an EMA crossover on NQ 1-minute bars, one contract, over a 20-point grid (fast 10 to 50, slow 100 to 250) and 4,116 sessions from June 2010 to October 2026.
+
+## The Result: No Edge
+
+- **The selected point.** The plateau point, EMA 50/250, has an annualised Sharpe ratio of −0.095, with a 95% HAC interval of [−0.53, 0.35].
+- **After deflation.** The Deflated Sharpe ratio is 0.0008, with z = −3.14 against a threshold of 0.68 a year for 20 configurations.
+- **Multiple testing.** Hansen's SPA does not reject "no edge" for any configuration (p = 1.000). White's Reality Check gives p = 0.904, and StepM and Benjamini–Yekutieli reject nothing.
+- **Costs.** At twice the cost assumption the Sharpe ratio falls to −0.61. The strategy would break even only at 0.82 times the costs.
+- **Overfitting.** PBO came out at 0.010. Here that only means the ranking of configurations is stable between halves: the best in-sample configuration still loses out of sample in 83.5% of the splits. A low PBO is not a good strategy.
+- **Gaps.** Two tiles of the credibility card stay unmeasured, because each would need new attempts in the ledger.
+
+The ledger went from its genesis entry to 29 entries, 26 of them attempts, and its new head was anchored.
+
+For a path check, that is the expected outcome: every statistic ran on real data, and they agree with each other. An edge in a plain EMA crossover on index futures would have been the result to distrust.
+
+## Update: The Execution Engine Spike, 19 November
+
+The next phase, F5, is the event-driven execution engine: NautilusTrader in a container, with limit, stop and bracket orders, partial fills and a trade-list parity test against the vectorised engine.
+
+- **The design.** It was written on 20 October and revised through four review rounds.
+- **The spike.** On 19 November a container spike tested the design's assumptions: 49 claims in seven probe groups, each checked by a second agent. 33 were confirmed, 12 partly confirmed, and 4 refuted.
+- **What changed.** Where the spike refuted the draft, the rule the evidence supports replaced it, and the tested rules are frozen.
+
+All of it is design and evidence on a branch; no F5 code is merged yet. There are still no performance claims: the only sweep on real returns is this path check, and it found no edge.
