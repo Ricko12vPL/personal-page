@@ -4,7 +4,7 @@ title: "rag-eval-aiact: Measuring RAG over the EU AI Act Before Trusting It"
 description: "Question answering over the EU AI Act with retrieval-augmented generation, built around its evaluation. On a sealed 100-question test split, run once, hybrid retrieval with a reranker reached recall@5 of 0.869 against 0.647 for BM25, but was not separated from dense retrieval alone."
 summary: "Question answering over the EU AI Act with retrieval-augmented generation, built around its evaluation."
 date: 2026-11-15
-updated: 2026-12-01
+updated: 2026-12-12
 featured: true
 priority: 6
 status: completed
@@ -122,7 +122,7 @@ Half of these failures are retrieval, and half are the model not following an ou
 ## Cost and Latency
 
 - **Cost.** The test run, 500 answers across the five configurations, cost USD 0.128. All paid calls in the project, including the pilot and the dev answers, cost USD 0.148 of the USD 20 cap. Every answer finished normally, and no call was retried.
-- **Latency.** Per query at the median, the reranker took about 8.3 s of retrieval against about 0.28 s for dense retrieval, on a 2018 MacBook Pro CPU while other work ran on the same machine. Generation took about 2.2 s for every configuration. Treat these as rough numbers.
+- **Latency.** Per query at the median, the reranker took about 8.3 s of retrieval against about 0.28 s for dense retrieval, on the CPU of an Apple M5 Max MacBook Pro (the models ran on the CPU, not the GPU) while other work ran on the same machine. Generation took about 2.2 s for every configuration. Treat these as rough numbers.
 
 ## CI Gate
 

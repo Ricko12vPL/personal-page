@@ -1,0 +1,79 @@
+---
+slug: slm-intent-lora
+title: "slm-intent-lora: Does a Fine-Tuned Small Model Beat the Baselines?"
+description: "A QLoRA fine-tune of Gemma 4 E2B for 77-way banking intent classification. It is compared with TF-IDF and with Claude models used zero-shot, under a protocol frozen before any number; the validation baselines are done, the fine-tune and the sealed test run are not."
+summary: "A QLoRA fine-tune of Gemma 4 E2B for 77-way banking intent classification."
+date: 2026-12-01
+updated: 2026-12-12
+featured: false
+status: in-progress
+tags: [python, llm, fine-tuning, lora, pytorch, nlp, evaluation, llama-cpp]
+github: "https://github.com/Ricko12vPL/slm-intent-lora"
+---
+
+## Overview
+
+slm-intent-lora asks a narrow question. On BANKING77, a public set of customer banking queries labelled with 77 intents, does a QLoRA fine-tune of a small open model, Google's Gemma 4 E2B, classify more accurately than:
+
+- a TF-IDF baseline;
+- the same model without fine-tuning;
+- two Claude models used zero-shot?
+
+And what does the fine-tuned model cost to run locally after 4-bit quantisation, in size and latency?
+
+It follows the same order of work as [rag-eval-aiact](/projects/rag-eval-aiact): a written protocol, frozen before the first number, a sealed test set run once, and intervals on every result.
+
+## Data and the Test Seal
+
+- **Pinned source.** `PolyAI/banking77` on Hugging Face at a fixed revision, with the SHA-256 of both files checked.
+- **Splits.** The upstream training file (10,003 rows) is split 90/10, stratified by label, into 9,002 rows for fitting and 1,001 for validation. Every system is trained on the 9,002 rows only; validation is used only for selection and pilots.
+- **Sealed test.** The upstream test file (3,080 rows) is kept unchanged so the numbers stay comparable with the literature. The loader refuses it without an explicit unseal flag and a matching hash. It is read twice: once by the leak audit, and once in the single final run.
+
+## Leak Audit
+
+Before any model result, an audit counted duplicates between the splits, with its outputs and its consequence fixed in advance:
+
+- 25 test rows have an exact copy in the training file.
+- 726 of the 3,080 test rows have a near duplicate in training, at a cosine similarity of at least 0.90 on character n-grams.
+- Nothing is removed. The final report adds, as a secondary analysis, accuracy on the test rows without such a near duplicate.
+
+## Systems
+
+| System | Trained on | Prediction |
+|---|---|---|
+| TF-IDF + logistic regression | 9,002 rows | highest class probability |
+| Gemma 4 E2B, zero-shot | nothing | label log-probability scoring |
+| Claude Opus 5.5, zero-shot | nothing | parsed text output |
+| Claude Haiku 5.5, zero-shot | nothing | parsed text output |
+| **Gemma 4 E2B + QLoRA (primary)** | 9,002 rows | label log-probability scoring |
+| The same, merged and quantised to Q4_K_M GGUF | as above | llama.cpp, decoding constrained to the 77 labels |
+
+Gemma is scored by a custom PyTorch loop, without `Trainer.evaluate`: the sum of log-probabilities of each label's tokens and the end-of-turn token, with the prompt's key/value cache reused across the 77 labels. Unit tests check the cached computation against a brute-force sum on a tiny model.
+
+## Validation Baselines
+
+These are validation numbers on 1,001 rows, used to select and pilot, not the test result. Brackets are 95% intervals.
+
+| System | Accuracy | Macro-F1 | Invalid outputs |
+|---|---|---|---|
+| TF-IDF + logistic regression | 0.911 [0.893, 0.928] | 0.909 | 0.0% |
+| Gemma 4 E2B, zero-shot | 0.655 [0.626, 0.684] | 0.649 | 0.0% |
+| Claude Haiku 5.5, zero-shot | 0.751 [0.724, 0.778] | 0.752 | 0.9% |
+| Claude Opus 5.5, zero-shot | 0.865 [0.843, 0.886] | 0.866 | 0.0% |
+
+A tuned TF-IDF model is the bar to beat: on validation it is ahead of every zero-shot system, including Opus. The billed API calls in the project's cost ledger sum to USD 0.475 so far, against a USD 20 cap enforced by a ledger that reserves each batch's worst case before it is sent.
+
+## Status
+
+As of 12 December 2026 (last commit 1 December):
+
+- **Done:** pinned data and splits, the frozen protocol, the leak audit, the TF-IDF grid and the three zero-shot baselines on validation, and the code for label scoring, GGUF conversion and llama.cpp evaluation.
+- **Not done:** the QLoRA training on a Kaggle T4 GPU (two seeds, three epochs), the quantised model and its size and latency, and the single test run. There is no result for the primary system yet.
+
+## Use of AI in This Project
+
+Claude Code drafts the code and documents. The decisions are mine and are recorded with dates in the repository: the model, the baselines, training on Kaggle rather than locally, and freezing the protocol.
+
+## Tech Stack
+
+Python, uv, PyTorch (MPS), Hugging Face transformers and peft, Unsloth and bitsandbytes (training), scikit-learn, llama.cpp (GGUF, Q4_K_M), the Anthropic Message Batches API, pytest and Make.

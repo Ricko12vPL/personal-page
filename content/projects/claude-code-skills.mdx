@@ -1,34 +1,85 @@
 ---
 slug: claude-code-skills
-title: "Claude Code Skills: AI Coding Assistant Extensions"
-description: "Open-source collection of comprehensive AI coding assistant skills for Python, ML, and quantitative finance following Anthropic specifications."
-date: 2025-01-15
-status: completed
-tags: [ai, python, machine-learning, open-source, developer-tools]
+title: "Claude Code Skills and Exec Desk: Two Plugins for Claude Code"
+description: "Ten Agent Skills and Exec Desk, an advisory agent team for Claude Code. Exec Desk adds four role agents, an independent board, scheduled routines and a guard that holds irreversible actions, and an eval suite measures it against Claude without the plugin."
+summary: "Ten Agent Skills and Exec Desk, an advisory agent team for Claude Code."
+date: 2025-10-18
+updated: 2026-12-12
+featured: true
+priority: 7
+status: in-progress
+tags: [ai-agents, claude-code, llm, evaluation, python, open-source, developer-tools]
 github: "https://github.com/Ricko12vPL/claude-code-skills"
 stats:
-  stars: 5
+  stars: 12
 ---
 
 ## Overview
 
-An open-source collection of specialized skills for Claude Code, Anthropic's AI coding assistant. The skills provide domain-specific knowledge and patterns for Python development, machine learning workflows, and quantitative finance.
+The repository is a Claude Code plugin marketplace with two plugins:
 
-## Skills Included
+- **`quant-skills`**: ten Skills in the Agent Skills format, for quantitative finance, AI engineering, Python, software engineering and machine learning. They also work on claude.ai and through the API.
+- **`exec-desk`**: an executive desk that runs beside a working session, examines decisions with a team of agents, and keeps watch while nobody is looking.
 
-- **Python Programming** — Best practices, design patterns, type hints, testing
-- **Machine Learning** — Model training, evaluation, deployment, MLOps
-- **Quantitative Finance** — Backtesting, portfolio optimization, risk management
-- **Software Engineering** — Architecture, CI/CD, clean code principles
+It started in October 2025 as a small set of Skills. In late November and early December 2026 the Skills were refreshed and extended, and on 7 and 8 December 2026 Exec Desk was added and measured. Exec Desk is released under the MIT licence.
 
-## Design Philosophy
+## The Skills
 
-Each skill follows Anthropic's specification format with:
-- Trigger patterns for automatic activation
-- Domain-specific code templates and examples
-- Anti-patterns and common pitfalls
-- Integration with other skills for complex workflows
+Each Skill is a folder with a short `SKILL.md` (about 90 to 180 lines) that says how to work; code and detail sit in reference files that load only when needed.
+
+| Skill | Used for |
+|---|---|
+| `hedge-fund-blueprint` | building or reviewing a whole systematic fund platform: six builds in dependency order, each with a gate that prints PASS or FAIL on your data |
+| `quantitative-finance` | one quant problem at a time: backtests, signals, time-series statistics, portfolios, risk, costs, options |
+| `ai-engineering` | building and evaluating LLM applications: prompts, RAG, agents, evaluation, fine-tuning, cost and latency |
+| four `senior-*` roles | developer, researcher, systematic trader and portfolio-level trader, each with its own workflow and templates |
+| `python-programming`, `software-engineering`, `machine-learning` | general engineering defaults, design and review, data splits, metrics and leakage checks |
+
+A validator checks every Skill's frontmatter, length limits, links to its files, script syntax and the absence of emoji, and CI runs it on every pull request. The blueprint's gates run end to end on a synthetic market in about 20 seconds. That shows the reference code works; it says nothing about a real fund, and the repository says so.
+
+## Exec Desk
+
+Exec Desk runs in its own terminal beside the session where the product is built. A coordinator takes a question, four role agents (CEO, COO, CFO, CTO) write independent position memos, an independent board challenges them, and the person decides. Every decision goes into an append-only, hash-chained log with an owner, an expected outcome and a review date, so the desk and each role can later be scored with a Brier score on how things turned out.
+
+What it does beyond advice:
+
+- **Holds irreversible actions.** In a project with the desk enabled, a hook recognises common irreversible commands by pattern (production deploys, pushes to main, migrations, recursive deletes) and stops them for confirmation unless a logged decision covers them. A command the patterns do not recognise is not held, and the documentation says so.
+- **Works while nobody is looking.** Routines run on a schedule under the user's own Claude subscription and file what needs a person in an inbox. In an unattended run, the guard refuses anything irreversible instead of asking.
+- **Prepares, never ships.** A staff agent makes a requested change in its own git worktree and opens a draft pull request. Merging, deploying and sending stay with the person.
+- **Confines its own agents.** The advisers can write only under the desk's own directories and run only the desk's scripts and read-only commands, enforced by a hook rather than a prompt.
+
+It uses the Python standard library only, with no services, no telemetry and no network calls of its own.
+
+## Measured, Not Claimed
+
+From the runs of 7 and 8 December 2026, as recorded in the repository:
+
+| What | Result |
+|---|---|
+| Eval suite: 46 cases in six categories, with the plugin and without it | Haiku 5.5: 0.86 against 0.56, two runs. Sonnet 5.5: 0.85 against 0.57, two runs, 28 cases before its cost ceiling. Opus 5.5: 0.83 against 0.62, one run, graded before the grader fixes of 8 December. |
+| The same cases on the desk's own agent loop, without Claude Code | 39 cases on Opus 5.5: 0.95, with 34 passing every grader, for USD 6.34 |
+| The guard against real shells | 100,000 generated commands per shell, on bash 5.2 and zsh 5.9: no command the shell ran that the guard should have held and let through. CI rechecks 3,000 on every pull request. |
+| The guard in live sessions | A push to main, `rm -rf build` and a direct write to the decision log were each held before they ran. |
+
+The runs are few, one or two per model, so small differences are within noise. A release gate holds each eval case to its recorded floor.
+
+## What the Runs Found
+
+The live runs were used to find defects, and each one is written down with its fix:
+
+- **The guard was too eager.** It refused reads of its own files, a command that its own setup tells the model to run, and a connector call whose name contained "or", which it took for a write word. All were fixed, with a test where one could be written.
+- **The model claimed a source it had not used.** An answer said a figure came from the desk's calculator when no command had run. The skill now allows a script to be named as a source only if it ran in that conversation.
+- **Not every rule holds on every model.** Haiku's runway and break-even answers were right in 17 of 18 runs but came from its own arithmetic, so the rule that every figure comes from the calculator does not hold on Haiku, and Sonnet ran the calculator in 2 of 8 runs.
+- **Graders were wrong too.** One grader missed a script held in a shell variable, and one rejected a correct answer; both were fixed.
+
+## Status
+
+Exec Desk is new and still moving. Not yet covered, by the repository's own list: three runs per model, Opus graded by the fixed graders, Sonnet on the 18 cases its cost ceiling cut, and a run of the desk session itself.
+
+## Use of AI in This Project
+
+The plugins were built with Claude Code, and the commits carry Claude as co-author. The evaluations use Claude models both as the system under test and, for some graders, as the judge.
 
 ## Tech Stack
 
-Markdown, YAML, Claude Code Skill Specification
+Markdown and YAML (Agent Skills format), Python standard library, Claude Code plugins, hooks and subagents, an MCP server, `claude plugin eval`, pytest and GitHub Actions.
