@@ -4,7 +4,7 @@ title: "slm-intent-lora: Does a Fine-Tuned Small Model Beat the Baselines?"
 description: "A QLoRA fine-tune of Gemma 4 E2B for 77-way banking intent classification. It is compared with TF-IDF and with Claude models used zero-shot, under a protocol frozen before any number; the validation baselines are done, the fine-tune and the sealed test run are not."
 summary: "A QLoRA fine-tune of Gemma 4 E2B for 77-way banking intent classification."
 date: 2026-12-01
-updated: 2026-12-12
+updated: 2026-12-24
 featured: true
 priority: 8
 status: in-progress
@@ -66,15 +66,16 @@ A tuned TF-IDF model is the bar to beat: on validation it is ahead of every zero
 
 ## Status
 
-As of 12 December 2026 (last commit 1 December):
+As of 24 December 2026 (last commit 12 December):
 
 - **Done:** pinned data and splits, the frozen protocol, the leak audit, the TF-IDF grid and the three zero-shot baselines on validation, and the code for label scoring, GGUF conversion and llama.cpp evaluation.
-- **Not done:** the QLoRA training on a Kaggle T4 GPU (two seeds, three epochs), the quantised model and its size and latency, and the single test run. There is no result for the primary system yet.
+- **Training moved to Google Colab** on 12 December, logged in the protocol's deviation log. The Kaggle account could not pass identity verification, so its GPU sessions stayed locked. Colab gives the same T4 GPU, and the notebook still trains the code at the freeze commit with the same hyperparameters, data and 4-bit base. The first Colab attempt stopped before training, with no adapter or result, and led to three more logged changes to the notebook: Gemma 4's text tokenizer, float32 compute on the T4, and downloading each seed's adapters as soon as it finishes.
+- **Not done:** the QLoRA training itself (two seeds, three epochs), the quantised model and its size and latency, and the single test run. There is no result for the primary system yet.
 - **Next: the fine-tune.** Training comes next, then the GGUF build and the single test run. This page will be updated with the fine-tune and test results when they exist.
 
 ## Use of AI in This Project
 
-Claude Code drafts the code and documents. The decisions are mine and are recorded with dates in the repository: the model, the baselines, training on Kaggle rather than locally, and freezing the protocol.
+Claude Code drafts the code and documents. The decisions are mine and are recorded with dates in the repository: the model, the baselines, training on a cloud GPU rather than locally, moving from Kaggle to Colab, and freezing the protocol.
 
 ## Tech Stack
 

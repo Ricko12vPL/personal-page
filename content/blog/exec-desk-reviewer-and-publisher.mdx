@@ -1,0 +1,43 @@
+---
+slug: exec-desk-reviewer-and-publisher
+title: "Exec Desk Gets a Reviewer and a Publisher, and Publishes Only on a Yes"
+description: "Two new agents for Exec Desk: a reviewer that referees papers, reports and draft posts, and a publisher that drafts posts for X and Substack. A script checks every draft against a publishing policy, and nothing goes out without the person's yes."
+date: 2026-12-14
+published: true
+tags: [ai-agents, claude-code, llm, python, open-source]
+---
+
+*Written on 24 December 2026 and dated to the day both changes were merged. How the desk works and what the evals measured is in [the Exec Desk post](/blog/exec-desk) and on the [project page](/projects/claude-code-skills).*
+
+## Two New Agents
+
+Until 14 December, [Exec Desk](/blog/exec-desk) had a coordinator, four role agents, a board and a staff agent. Two more joined it that day.
+
+- **The reviewer** referees a paper, report or drafted post as an outside reviewer would, in a fixed format. It lists every claim with its evidence and a verdict, and strengths and weaknesses with where they are. It ends with scores and a recommendation. It only reads, and it says when it judges novelty from memory.
+- **The publisher** drafts Substack posts and X threads about the project's real progress, with a source for every claim. It writes drafts only, into the desk's own folder, and never publishes them itself.
+
+## A Policy That a Script Checks
+
+Every draft goes through a script that checks it against the project's publishing policy:
+
+- the length as X counts it, and the size of a thread;
+- emoji, hashtags and banned phrases;
+- embargoed terms;
+- announcing a paper while a venue's review period is open.
+
+Recording that something was published is refused to every agent and to every routine. It happens only in the person's own session, after their yes.
+
+## Publishing in Chrome, After One Yes
+
+The second change, merged the same afternoon, lets `/exec-desk:publish` finish the job in the person's own Chrome:
+
+1. The publisher drafts the post, the script checks it, and the reviewer reviews it. A revised draft is reviewed again.
+2. The desk opens X's composer and Substack's editor in new tabs, types the drafts and reads them back against the files.
+3. It asks one question that shows every post word for word.
+4. On a yes, it publishes and records the links. Each post needs its own yes, and a click that fails is not retried blind.
+
+The guard keeps every desk agent and every routine away from actions on a web page, so a routine can draft but never post.
+
+## What Is Not Shown Yet
+
+Both changes went through several review rounds before merging, and each added tests and eval cases: five publishing cases bring the suite from 46 to 51. None of it has a recorded live run yet, so the results published so far cover only the 46 earlier cases.

@@ -4,7 +4,7 @@ title: "Claude Code Skills and Exec Desk: Two Plugins for Claude Code"
 description: "Ten Agent Skills and Exec Desk, an advisory agent team for Claude Code. Exec Desk adds four role agents, an independent board, scheduled routines and a guard that holds irreversible actions, and an eval suite measures it against Claude without the plugin."
 summary: "Ten Agent Skills and Exec Desk, an advisory agent team for Claude Code."
 date: 2025-10-18
-updated: 2026-12-12
+updated: 2026-12-24
 featured: true
 priority: 7
 status: in-progress
@@ -21,7 +21,7 @@ The repository is a Claude Code plugin marketplace with two plugins:
 - **`quant-skills`**: ten Skills in the Agent Skills format, for quantitative finance, AI engineering, Python, software engineering and machine learning. They also work on claude.ai and through the API.
 - **`exec-desk`**: an executive desk that runs beside a working session, examines decisions with a team of agents, and keeps watch while nobody is looking.
 
-It started in October 2025 as a small set of Skills. In late November and early December 2026 the Skills were refreshed and extended, and on 7 and 8 December 2026 Exec Desk was added and measured. Exec Desk is released under the MIT licence.
+It started in October 2025 as a small set of Skills. In late November and early December 2026 the Skills were refreshed and extended, and on 7 and 8 December 2026 Exec Desk was added and measured. On 14 December it gained a reviewer and a publisher. Exec Desk is released under the MIT licence.
 
 ## The Skills
 
@@ -46,6 +46,7 @@ What it does beyond advice:
 - **Holds irreversible actions.** In a project with the desk enabled, a hook recognises common irreversible commands by pattern (production deploys, pushes to main, migrations, recursive deletes) and stops them for confirmation unless a logged decision covers them. A command the patterns do not recognise is not held, and the documentation says so.
 - **Works while nobody is looking.** Routines run on a schedule under the user's own Claude subscription and file what needs a person in an inbox. In an unattended run, the guard refuses anything irreversible instead of asking.
 - **Prepares, never ships.** A staff agent makes a requested change in its own git worktree and opens a draft pull request. Merging, deploying and sending stay with the person.
+- **Reviews and drafts posts.** Added on 14 December: a reviewer agent referees a paper, report or drafted post in a fixed format, tracing each claim to the files and ending with scores and a recommendation, and it only reads. A publisher agent drafts Substack posts and X threads about the project with a source for every claim, and a script checks each draft against a publishing policy (length, embargoed terms, announcements during a venue's review period). With Chrome set up, `/exec-desk:publish` types the reviewed drafts into X and Substack, shows the person every post word for word and publishes only on their yes; it never runs in a routine.
 - **Confines its own agents.** The advisers can write only under the desk's own directories and run only the desk's scripts and read-only commands, enforced by a hook rather than a prompt.
 
 It uses the Python standard library only, with no services, no telemetry and no network calls of its own.
@@ -57,7 +58,7 @@ From the runs of 7 and 8 December 2026, as recorded in the repository's `docs/RE
 | Figure | What it counts |
 |---|---|
 | **445** | automated tests in the repository at the commit the evaluations ran from |
-| **46** | eval cases in six categories, each run with the plugin and without it |
+| **46** | eval cases in six categories, each run with the plugin and without it. Five publishing cases added on 14 December bring the suite to 51 and are not measured yet. |
 | **200,000** | generated commands run in real shells (100,000 each in bash 5.2 and zsh 5.9); **0** of them ran something the guard should have held and let through. CI rechecks 3,000 on every pull request. |
 | **204 s, USD 5.24** | for a full live board loop: CEO, CFO and COO memos and the board's verdict on a price rise, with the CTO left out as having nothing to say on a price |
 
@@ -142,7 +143,7 @@ The live runs were used to find defects, and each one is written down with its f
 
 ## Status
 
-Exec Desk is new and still moving. Not yet covered, by the repository's own list: three runs per model, Opus graded by the fixed graders, Sonnet on the 18 cases its cost ceiling cut, and a run of the desk session itself.
+Exec Desk is new and still moving. The reviewer and publisher of 14 December have tests and eval cases but no recorded live run yet. Not yet covered, by the repository's own list: three runs per model, Opus graded by the fixed graders, Sonnet on the 18 cases its cost ceiling cut, and a run of the desk session itself.
 
 ## Use of AI in This Project
 

@@ -1,0 +1,39 @@
+---
+slug: slm-intent-lora-moves-to-colab
+title: "slm-intent-lora: Training Moves from Kaggle to Colab, Logged Before Any Result"
+description: "The fine-tune of Gemma 4 E2B could not start on Kaggle, so training moved to Google Colab. What changed, what did not, and why each change went into the deviation log before there was a number to protect."
+date: 2026-12-12
+published: true
+tags: [llm, fine-tuning, lora, evaluation, python, research-integrity]
+---
+
+*Written on 24 December 2026 and dated to the day of the change. The project started in [Starting slm-intent-lora](/blog/starting-slm-intent-lora); the current state is on the [project page](/projects/slm-intent-lora).*
+
+## Why the Platform Changed
+
+The protocol, frozen on 1 December, said the QLoRA fine-tune would run on a Kaggle T4 GPU. 4-bit QLoRA needs CUDA, so it cannot run on the Mac.
+
+Kaggle's identity verification kept failing, even after ID and phone confirmation, so its GPU sessions stayed locked. On 12 December I moved training to Google Colab, which gives the same T4 GPU for free.
+
+## What Changed and What Did Not
+
+- **Unchanged:** the training code at the freeze commit, the Unsloth version, the hyperparameters, the data and the 4-bit base model.
+- **Changed:** only the notebook's output path and how the trained adapters leave the session.
+
+The change went into the protocol's deviation log the same day, with the reason. No fine-tuning result existed at the time.
+
+## The First Attempt
+
+The first Colab run stopped before training started, with no adapter and no result. Three more changes to the notebook came out of it, all logged:
+
+- **The tokenizer.** Gemma 4's processor, as Unsloth returns it, treats text as images. The notebook now uses the text tokenizer inside it.
+- **Precision.** On a T4, Unsloth reports that float16 does not work for Gemma 4 and loads it in float32, so training now computes in float32.
+- **Getting the adapters out.** Mounting Google Drive failed with a credential error. Each seed's adapters now download to my computer as soon as that seed finishes, so a later disconnect cannot lose them.
+
+A last fix lets the notebook run again in the same Colab session.
+
+## Why Log It Now
+
+A change made after seeing a result can be chosen to help that result. A change made before any result cannot. Writing it down while there is still nothing to protect is what lets the final number be read as it is.
+
+As of 24 December, no training result is in the repository. The project page will carry the fine-tune and the single test run when they exist.

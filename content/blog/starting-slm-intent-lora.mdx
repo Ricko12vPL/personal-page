@@ -26,7 +26,7 @@ And what does the fine-tuned model cost to run on a laptop once it is quantised 
 - **Data, pinned and split.** The dataset is pinned to one revision with file hashes. The training file is split 90/10 into 9,002 rows for fitting and 1,001 for validation. The 3,080-row test file is sealed: the loader refuses it without an explicit flag and a matching hash.
 - **The protocol, frozen before any number.** It fixes the systems, the prompts, the label scoring, the fine-tuning settings, how the model and the seed are selected on validation, and the single test run. Later changes go into a dated deviation log.
 - **A leak audit first.** Its outputs and consequence were fixed before it ran. 25 test rows have an exact copy in training, and 726 of 3,080 have a near duplicate. Nothing is removed, but the final report will add accuracy on the test rows without one.
-- **Training on Kaggle, not on the Mac.** 4-bit QLoRA needs CUDA, so training runs on a Kaggle T4 GPU, and the Mac does the evaluation, conversion and serving.
+- **Training on Kaggle, not on the Mac.** 4-bit QLoRA needs CUDA, so training runs on a Kaggle T4 GPU, and the Mac does the evaluation, conversion and serving. (On 12 December training moved to Google Colab, see [the update](/blog/slm-intent-lora-moves-to-colab).)
 
 ## The Bar to Beat
 
