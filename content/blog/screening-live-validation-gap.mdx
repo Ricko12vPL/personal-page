@@ -1,0 +1,48 @@
+---
+slug: screening-live-validation-gap
+title: "Screening 30 Hypotheses Before Running One Experiment"
+description: "One day of an agent research organisation screening my 30 hypotheses about validating neural networks under a weak signal: the rules it ran under, the first hypotheses that fell, and why I stopped it."
+date: 2026-12-14
+published: true
+tags: [research, machine-learning, evaluation, research-integrity, multi-agent]
+---
+
+*Written on 24 December 2026 and dated to the day of the run. The full state is on the [project page](/projects/live-validation-gap).*
+
+## The Question Behind It
+
+When a model's predictions correlate with the target at 0.01 to 0.05, the validation score is mostly noise. Every choice made by that score adds a hidden test: the seed, the epoch, the architecture, the submission sent to the final round. I had 30 hypotheses about how this goes wrong, from the seed lottery to how fast a validation score goes stale once a model is live.
+
+Running experiments on all 30 would waste months on ideas that are already published or that no practitioner would act on. So on 14 December I had them screened first.
+
+## Who Did the Screening
+
+The screening was run by the agent organisation from [Worldclass Research Org](/projects/worldclass-research-org), in one Claude Code session that dispatched role agents:
+
+- scouts gated each hypothesis;
+- an adversary per group attacked the verdicts;
+- a verifier checked every source card against the downloaded text.
+
+Every instruction an agent received is saved in the repository and starts with the same header of rules.
+
+## The Rules
+
+- **Outcome blindness.** No agent computes anything on final leaderboards or live results. Published numbers may be quoted, with their source.
+- **No orphan claims.** No number, date or quotation without a source artifact, and quotations only from the downloaded text, never from the model's memory.
+- **Polite collection.** A site's terms and robots file are checked before any automated download, and no PDF or full text enters git.
+- **Counters move only on confirmation.** A verdict counts only after an agent other than its author has confirmed it.
+
+## What Fell
+
+By evening, two groups had been gated, attacked and verified, and a third gated and attacked:
+
+- **Group A, hidden selection in training.** The seed lottery (H01) and adaptive tuning overfitting validation faster (H05) fail the novelty gate. Three others are uncertain.
+- **Group D, weak-signal effects.** The variance peak at the interpolation threshold (H18) fails on novelty, and the share of training randomness in a result's uncertainty (H20) fails the practitioner gate.
+
+No package of hypotheses has passed. That is the point of screening: an idea that falls on a gate costs a day, not a quarter.
+
+The run's counters say what went wrong too. Verifiers caught 25 errors before they counted. One agent, after a site answered with a human-verification page, retried once with a browser user agent. That is recorded as a breach of the site's terms.
+
+## Why It Stopped
+
+I stopped the run that evening, with its state saved for a restart. One question needs my answer before the rest makes sense: the measures ask for data collected after a decision, and the screening has to know whether a historical period, held out and closed before any analysis, may stand in for it. Until I decide, every hypothesis that depends on it can be at best uncertain.

@@ -1,0 +1,42 @@
+---
+slug: starting-phd-curriculum-archive
+title: "Starting a Doctoral Curriculum for Self-Study: First, an Archive"
+description: "What do the best doctoral programmes in quantitative fields actually require? On the first day I inventoried their requirements and archived the public material of their courses, under rules about what may be collected."
+date: 2026-12-17
+published: true
+tags: [education, python, web-archiving, machine-learning, statistics]
+---
+
+*Written on 24 December 2026 and dated to the day the project started. What it became is on the [project page](/projects/phd-curriculum-archive).*
+
+## The Idea
+
+Doctoral programmes in quantitative finance, machine learning, statistics and data science, and large-scale data systems publish a lot: requirements, course lists, syllabi, lecture notes, problem sets, even past qualifying exams. I wanted to know what they ask of a student, taken from their own pages rather than from summaries, and then to study it.
+
+On 17 December I started with the first half: an inventory and an archive.
+
+## The Inventory
+
+Each row of the inventory is one programme, requirement or course, with:
+
+- the URL it came from and the date it was checked;
+- whether the course is required, a core choice or an elective, and a priority;
+- a quotation from the page as evidence.
+
+It grew to 630 rows across 26 universities. It also records where the materials are and whether they are open to the public.
+
+## The Archive and Its Rules
+
+An archiver run in GitHub Actions downloads the public entry points of every course, one field per run, and follows course subpages two levels down. The rules came first:
+
+- **Only public material.** Nothing behind a login or a paywall, nothing a robots file forbids.
+- **A manifest for every file:** source URL, retrieval date, SHA-256 hash and status.
+- **Robots-blocked pages are not forced.** They go on a list to save by hand, or are replaced by the same course at another university.
+
+The first day had 35 pull requests: the inventory, the archiver and its fixes, archive runs for all four fields, and a fifth field for the foundations a doctoral student is expected to bring.
+
+## What Came Later
+
+The archive kept growing, and it needed repairs. Some `.pdf` addresses returned login pages, and the archiver had saved them. A guard now accepts only real PDFs, and 116 such files were removed. The archiver also names itself honestly in every request and reads robots.txt under the same name.
+
+The second half, turning the archive into a programme, is in [the next post](/blog/phd-curriculum-programme-and-review).

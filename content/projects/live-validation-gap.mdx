@@ -1,0 +1,61 @@
+---
+slug: live-validation-gap
+title: "live-validation-gap: Screening 30 Hypotheses on Validating Neural Networks Under Weak Signal"
+description: "A screening run of 30 hypotheses about how validation misleads when neural networks learn from a weak signal, run by an agent research organisation under strict source and outcome-blindness rules. Stage 1 is done and stage 2 is part-way; no hypothesis package has passed yet."
+date: 2026-12-14
+updated: 2026-12-24
+featured: false
+status: paused
+tags: [research, machine-learning, evaluation, research-integrity, multi-agent, claude]
+---
+
+## Overview
+
+When a model's predictions correlate with the target at only 0.01 to 0.05, as in many financial forecasting tasks, the validation score is mostly noise. Choosing a seed, an epoch, an architecture or a final submission by that score is a hidden form of multiple testing, and the winner in validation often does not stay the winner later.
+
+I wrote down 30 hypotheses about this, in six groups. This project screens them before any experiment: which are new, which matter to a practitioner, which can be tested on data that the test cannot see in advance, and which are already answered in the literature. It is run by the agent research organisation from [Worldclass Research Org](/projects/worldclass-research-org), with one orchestrating session and role agents for searching, attacking and verifying.
+
+The repository is private while the screening is open.
+
+## The Hypotheses
+
+| Group | Subject | Examples |
+|---|---|---|
+| A | hidden selection in training | the seed lottery, early stopping as a hidden multiple test, adaptive tuning overfitting the validation set |
+| B | splits and leaks | leaks amplified by model capacity, embargo length for sequence models |
+| C | validation against the live outcome | competitions scored on data collected after the deadline, the number of attempts as a predictor of the fall in rank, rules for choosing the final submission |
+| D | weak-signal effects | seed averaging against complex architectures, validation variance near the interpolation threshold |
+| E | drift and live monitoring | sequential tests that stay valid under continuous checking, how fast a validation score goes stale |
+| F | foundation models, agents and the community | leakage in time-series foundation models, multiplicity in automated factor mining |
+
+Each hypothesis has a falsifier written next to it. They are my hypotheses, not facts, and my own ranking of them is withheld from the agents that judge them, so it cannot anchor their verdicts.
+
+## Rules of the Run
+
+- **A value bar fixed in advance.** Seven criteria, including novelty that survives an attack, a number that would change a practitioner's decision, and a rule testable on data held out before the analysis. A package passes only on the three strictest.
+- **Blind to outcomes.** No agent computes anything on final leaderboards, private rankings or live results. Published numbers may be quoted, with their source.
+- **Every claim with a source.** No number, date or quotation without a source artifact. A quotation must come from the downloaded text, never from the model's memory. A source that was not opened is marked unverified.
+- **Public sources, read politely.** Terms of service and robots files are checked once per domain before any automated download. Full texts and PDFs never enter git; each card stores a hash of the local copy instead.
+- **Nothing certifies itself.** A counter moves only after an agent other than the author has confirmed the item. Every group's verdicts go through an adversary and a card verifier.
+
+## What Has Run
+
+All of it on 14 December 2026, in one session:
+
+- **Stage 1, sources: done.** The data sources (competition data, a public forecasting tournament, datasets) and the target venues were checked and recorded in cards. The repository holds 151 cards of papers and sources, 148 of them with the hash of the local source copy. The IP and legal gate passed.
+- **Stage 2, four gates per hypothesis (data, novelty, practitioner, sample): part-way.** Groups C and A were gated, attacked and their cards verified. Group D was gated and attacked, and its card verification was interrupted. Group E was interrupted during gating. Groups B and F have not started.
+- **Early verdicts.** After the adversary's attack, H01 and H05 fail the novelty gate, and H02 to H04 are uncertain. In group D, H18 fails the novelty gate and H20 the practitioner gate. The verdict table for group C is not written yet. No hypothesis package has passed.
+
+The run's own quality counters: no number without a source, no look at outcomes, and 25 errors caught by verifiers before they counted. One breach of a site's terms is recorded: after a site returned a human-verification page, an agent retried once with a browser user agent. It is logged as a violation, not explained away.
+
+## Status
+
+Stopped on 14 December 2026, on my request, with the state saved for a restart. Open questions wait for me. The main one: whether a historical period, held out and closed before the analysis, may stand in for data collected after a decision, which the measures strictly require. Until I answer, such hypotheses can get at most an uncertain verdict.
+
+## Use of AI in This Project
+
+The hypotheses, the value bar and the rules are mine. Claude Code runs the organisation: the orchestrator and every role agent are Claude sessions, and every instruction sent to an agent is saved in the repository, starting with the same rule header.
+
+## Tech Stack
+
+Claude Code subagents, the Worldclass Research Org role files and gates, JSON source cards with a schema and a local verifier, Python and shell tools for building and checking agent instructions, Git with every change through a pull request.

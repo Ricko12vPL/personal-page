@@ -1,0 +1,57 @@
+---
+slug: phd-curriculum-archive
+title: "PhD Curriculum Archive: A Doctoral Programme for Self-Study, Built from Public Course Material"
+description: "Doctoral curricula in four quantitative fields, collected from the programmes of leading universities and turned into one self-study programme: 84 modules from the foundations up, each tied to archived public course material, with exams, review and a study panel."
+date: 2026-12-17
+updated: 2026-12-24
+featured: false
+status: in-progress
+tags: [education, python, web-archiving, machine-learning, statistics, quantitative-finance, claude]
+---
+
+## Overview
+
+What would a doctoral programme in quantitative finance, machine learning, statistics and data science, or large-scale data systems ask of a student, if it were built only from what the best programmes publish? This project answers that in two steps:
+
+1. **An archive.** It collects the official requirements of doctoral programmes and the public materials of their courses: lecture notes, problem sets, past exams with solutions.
+2. **A programme.** It turns them into a programme I can study on my own, one per field plus a combined one, in modules with hours, pass criteria and exams taken from the sources.
+
+It is a private record of self-study, not an accredited degree, and its documents say so. The repository is private.
+
+## The Archive
+
+- **Sources.** The programme and course pages of 26 universities, including MIT, Stanford, Harvard, Princeton, Yale, Columbia, Cambridge, Oxford, CMU, Berkeley and ETH Zurich. The inventory has 630 rows, one per programme, requirement or course, each with its source URL, the date it was checked and a quotation as evidence.
+- **Only public material.** Nothing behind a login or a paywall, and nothing a site's robots file forbids. The archiver names itself honestly in every request and reads robots.txt under that name. If robots.txt cannot be reached, it leaves the site alone.
+- **Checked downloads.** A file saved from a `.pdf` address must actually be a PDF. Login pages and empty responses are detected and refused, and a repair removed 116 files that turned out to be login pages. Pages a site blocks for robots are saved by hand, from a list, or replaced by the same course at another university.
+- **Size.** As of 24 December, 14,827 files and about 7.6 GiB, each listed in a manifest with its source URL, retrieval date and SHA-256 hash.
+
+## The Programme
+
+- **From the sources, not from memory.** 160 required courses from the programmes are mapped to 36 topics across 17 universities. Each module's hours come from its syllabus where the syllabus gives them. Its pass criterion is quoted from the official rules: for example, a B+ minimum per course, taken from a doctoral programme's handbook.
+- **84 modules on four levels.** Foundations (27 modules, from algebra and calculus to probability, programming, computer systems and economics), a master's and first-year level, a doctoral core with qualifying exams, and advanced courses. On top come cross-field integration projects, one of them a quantitative strategy taken from hypothesis to paper trading.
+- **A card for every module.** Week by week, each card lists the archived files to study, the assignments and the exam. Foundation modules open with a placement test. Exams are built from past papers with solutions, often from other editions of the same course.
+- **Rules for the whole programme.** Study regulations, qualifying exams, research stages, learning outcomes and a student record that logs every module passed.
+
+## Independent Review
+
+Every batch of module cards goes to a separate session that did not write it, and then to repairs:
+
+- The first full review made 803 checks and found 87 errors. All were corrected, and the 22 unresolved points each got a recorded resolution.
+- Later batches went the same way. The seven quantitative-finance cards of 24 December had 75 errors found and repaired, and a second check sent two corrections back to unverified.
+- Solutions to exam problems are worked a second time. A correction counts as verified only after that second check.
+
+## The Study Panel
+
+A small web app shows the programme day by day: what to study today, the files to open, a mode for taking an exam with the solution locked, and the record of modules passed. It runs locally with the archived files, and as a private site on Vercel, behind the owner's login, that links to the universities' own pages and keeps progress in a Postgres database. The panel has over 130 tests, some of them in a real browser.
+
+## Status
+
+Started on 17 December 2026. By 24 December it had 140 merged pull requests: the archive, all module cards, two rounds of review, and the panel. The foundations level is ready to start. Questions about the programme that only I can decide are collected in the repository and answered there.
+
+## Use of AI in This Project
+
+Claude Code wrote the archiver, the scripts, the module cards and the panel, and separate Claude sessions reviewed the cards. The decisions are mine and are dated in the repository: the fields, the levels, the grading rules, which modules to add or drop, and every change to what counts as passing.
+
+## Tech Stack
+
+Python (standard library archiver, validators and build scripts, with tests), GitHub Actions for archive runs, CSV manifests with SHA-256 hashes, text extraction from PDFs, a Python web panel, Vercel and Neon Postgres.
