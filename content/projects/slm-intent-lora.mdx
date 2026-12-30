@@ -1,20 +1,20 @@
 ---
 slug: slm-intent-lora
 title: "slm-intent-lora: Does a Fine-Tuned Small Model Beat the Baselines?"
-description: "A QLoRA fine-tune of Gemma 4 E2B for 77-way banking intent classification. It is compared with TF-IDF and with Claude models used zero-shot, under a protocol frozen before any number; the validation baselines are done, the fine-tune and the sealed test run are not."
-summary: "A QLoRA fine-tune of Gemma 4 E2B for 77-way banking intent classification."
+description: "A LoRA fine-tune of Gemma 4 E2B for 77-way banking intent classification. On the sealed 3,080-query test set, run once, it reached 0.935 accuracy, ahead of TF-IDF (0.914) and Claude Opus 5.5 zero-shot (0.886), and kept 0.932 as a 3.4 GB GGUF served locally."
+summary: "A LoRA fine-tune of Gemma 4 E2B for 77-way banking intent classification."
 date: 2026-12-01
-updated: 2026-12-24
+updated: 2026-12-30
 featured: true
 priority: 8
-status: in-progress
+status: completed
 tags: [python, llm, fine-tuning, lora, pytorch, nlp, evaluation, llama-cpp]
 github: "https://github.com/Ricko12vPL/slm-intent-lora"
 ---
 
 ## Overview
 
-slm-intent-lora asks a narrow question. On BANKING77, a public set of customer banking queries labelled with 77 intents, does a QLoRA fine-tune of a small open model, Google's Gemma 4 E2B, classify more accurately than:
+slm-intent-lora asks a narrow question. On BANKING77, a public set of customer banking queries labelled with 77 intents, does a LoRA fine-tune of a small open model, Google's Gemma 4 E2B, classify more accurately than:
 
 - a TF-IDF baseline;
 - the same model without fine-tuning;
@@ -24,11 +24,15 @@ And what does the fine-tuned model cost to run locally after 4-bit quantisation,
 
 It follows the same order of work as [rag-eval-aiact](/projects/rag-eval-aiact): a written protocol, frozen before the first number, a sealed test set run once, and intervals on every result.
 
+## Result in One Paragraph
+
+On the 3,080-query test set, run once for all systems on 29–30 December 2026, the fine-tune reached **0.935 accuracy** (95% interval 0.926–0.944). That is ahead of all four baselines under the rule written before any result: TF-IDF 0.914, Claude Opus 5.5 zero-shot 0.886, Claude Haiku 5.5 zero-shot 0.765, and the same Gemma without fine-tuning 0.669. The margin over TF-IDF is small, 2.2 points, or about 67 more correct answers. Merged and quantised to a 3.4 GB Q4_K_M GGUF file, the model kept 0.932 and answered in a median 207 ms on a laptop CPU.
+
 ## Data and the Test Seal
 
 - **Pinned source.** `PolyAI/banking77` on Hugging Face at a fixed revision, with the SHA-256 of both files checked.
 - **Splits.** The upstream training file (10,003 rows) is split 90/10, stratified by label, into 9,002 rows for fitting and 1,001 for validation. Every system is trained on the 9,002 rows only; validation is used only for selection and pilots.
-- **Sealed test.** The upstream test file (3,080 rows) is kept unchanged so the numbers stay comparable with the literature. The loader refuses it without an explicit unseal flag and a matching hash. It is read twice: once by the leak audit, and once in the single final run.
+- **Sealed test.** The upstream test file (3,080 rows) is kept unchanged so the numbers stay comparable with the literature. The loader refuses it without an explicit unseal flag and a matching hash. It was read twice, as the protocol states: once by the leak audit (counts and IDs only), and once in the single final run.
 
 ## Leak Audit
 
@@ -36,7 +40,7 @@ Before any model result, an audit counted duplicates between the splits, with it
 
 - 25 test rows have an exact copy in the training file.
 - 726 of the 3,080 test rows have a near duplicate in training, at a cosine similarity of at least 0.90 on character n-grams.
-- Nothing is removed. The final report adds, as a secondary analysis, accuracy on the test rows without such a near duplicate.
+- Nothing was removed. The final report adds accuracy on the 2,354 test rows without such a near duplicate.
 
 ## Systems
 
@@ -44,39 +48,113 @@ Before any model result, an audit counted duplicates between the splits, with it
 |---|---|---|
 | TF-IDF + logistic regression | 9,002 rows | highest class probability |
 | Gemma 4 E2B, zero-shot | nothing | label log-probability scoring |
-| Claude Opus 5.5, zero-shot | nothing | parsed text output |
-| Claude Haiku 5.5, zero-shot | nothing | parsed text output |
-| **Gemma 4 E2B + QLoRA (primary)** | 9,002 rows | label log-probability scoring |
-| The same, merged and quantised to Q4_K_M GGUF | as above | llama.cpp, decoding constrained to the 77 labels |
+| Claude Opus 5.5, zero-shot | nothing | text output, must be exactly one label |
+| Claude Haiku 5.5, zero-shot | nothing | text output, must be exactly one label |
+| **Gemma 4 E2B + LoRA (primary)** | 9,002 rows | label log-probability scoring |
+| The same, merged and quantised to Q4_K_M GGUF | as above | llama.cpp on CPU, decoding constrained to the 77 labels |
 
-Gemma is scored by a custom PyTorch loop, without `Trainer.evaluate`: the sum of log-probabilities of each label's tokens and the end-of-turn token, with the prompt's key/value cache reused across the 77 labels. Unit tests check the cached computation against a brute-force sum on a tiny model.
+Gemma is scored by a custom PyTorch loop, without generation: the sum of log-probabilities of each label's tokens and the end-of-turn token, with the prompt's key/value cache reused across the 77 labels. Unit tests check the cached computation against a brute-force sum on a tiny model.
 
-## Validation Baselines
+## Training
 
-These are validation numbers on 1,001 rows, used to select and pilot, not the test result. Brackets are 95% intervals.
+- **Setup.** LoRA with r=16 and alpha=16 on the attention and MLP projections of the language model (205 modules, a 96.7 MB adapter), learning rate 2e-4, batch 16, 3 epochs, loss on the label tokens only. The hyperparameters were the plan's defaults and were not tuned.
+- **Where it ran.** On Apple MPS, on the M5 Max MacBook Pro, about 40 minutes per seed, with a bfloat16 base and float32 adapter weights.
+- **Selection.** Two seeds, an adapter saved after every epoch, so six adapters. A rule fixed in advance picked the epoch with the best mean validation accuracy over both seeds, then the better seed at that epoch: epoch 3, seed 1. Its hashes, and those of the GGUF files, went into a selection record committed before the test run.
 
-| System | Accuracy | Macro-F1 | Invalid outputs |
+| Validation accuracy | Seed 0 | Seed 1 |
+|---|---|---|
+| Epoch 1 | 0.900 | 0.913 |
+| Epoch 2 | 0.933 | 0.928 |
+| Epoch 3 | 0.945 | **0.949** |
+
+## Test Results
+
+Test split, 3,080 queries. Brackets are 95% bootstrap intervals over queries. "Invalid" is the share of outputs that were not exactly one of the 77 labels, counted as wrong.
+
+```text
+Accuracy on test (3,080 queries)
+
+Gemma + LoRA     ███████████████████████████████████████████████░░░  0.935
+GGUF Q4_K_M      ███████████████████████████████████████████████░░░  0.932
+TF-IDF           ██████████████████████████████████████████████░░░░  0.914
+Opus 5.5 0-shot  ████████████████████████████████████████████░░░░░░  0.886
+Haiku 5.5 0-shot ██████████████████████████████████████░░░░░░░░░░░░  0.765
+Gemma 0-shot     █████████████████████████████████░░░░░░░░░░░░░░░░░  0.669
+```
+
+| System | Accuracy | Macro-F1 | Invalid |
 |---|---|---|---|
-| TF-IDF + logistic regression | 0.911 [0.893, 0.928] | 0.909 | 0.0% |
-| Gemma 4 E2B, zero-shot | 0.655 [0.626, 0.684] | 0.649 | 0.0% |
-| Claude Haiku 5.5, zero-shot | 0.751 [0.724, 0.778] | 0.752 | 0.9% |
-| Claude Opus 5.5, zero-shot | 0.865 [0.843, 0.886] | 0.866 | 0.0% |
+| **Gemma 4 E2B + LoRA** | **0.935** [0.926, 0.944] | 0.935 | 0.0% |
+| The same, Q4_K_M GGUF, label grammar | 0.932 [0.923, 0.941] | 0.932 | 0.0% |
+| The same, Q4_K_M GGUF, no grammar | 0.931 [0.922, 0.940] | 0.933 | 0.3% |
+| Second seed (not used for claims) | 0.932 [0.923, 0.941] | 0.932 | 0.0% |
+| TF-IDF + logistic regression | 0.914 [0.903, 0.923] | 0.914 | 0.0% |
+| Claude Opus 5.5, zero-shot | 0.886 [0.875, 0.897] | 0.883 | 0.0% |
+| Claude Haiku 5.5, zero-shot | 0.765 [0.750, 0.780] | 0.762 | 0.7% |
+| Gemma 4 E2B, zero-shot | 0.669 [0.653, 0.686] | 0.654 | 0.0% |
 
-A tuned TF-IDF model is the bar to beat: on validation it is ahead of every zero-shot system, including Opus. The billed API calls in the project's cost ledger sum to USD 0.475 so far, against a USD 20 cap enforced by a ledger that reserves each batch's worst case before it is sent.
+The pre-registered rule calls a system better only if the Holm-adjusted exact McNemar p-value is below 0.05 and the paired 95% interval of the difference excludes zero. The fine-tune passes against all four:
+
+| Fine-tune against | Accuracy difference | Holm p | Verdict |
+|---|---|---|---|
+| TF-IDF | +0.022 [0.013, 0.031] | 5.7e-06 | better |
+| Claude Opus 5.5, zero-shot | +0.049 [0.038, 0.060] | 1.9e-18 | better |
+| Claude Haiku 5.5, zero-shot | +0.170 [0.155, 0.185] | 2.6e-112 | better |
+| Gemma 4 E2B, zero-shot | +0.266 [0.249, 0.283] | 4.9e-194 | better |
+
+## How to Read These Numbers
+
+- **Near duplicates.** Without the 726 test queries that have a near copy in training, every system drops by 1–2 points and the order stays the same: fine-tune 0.924, TF-IDF 0.896, Opus 0.870. The gap to TF-IDF grows from 2.2 to 2.8 points, so the fine-tune is not winning on memorised copies.
+- **Seeds.** The second seed scored 0.932, within 0.3 points of the selected one. The result is not a lucky seed, though two seeds are not an interval.
+- **Validation against test.** The fine-tune scored 0.949 on validation and 0.935 on test. Validation chose 1 of 6 adapters, so its number is biased upwards; only the test number is a claim.
+- **Hardest labels.** Per-label F1 is lowest for pairs of intents that differ by one detail, such as a transfer that is pending against one that has not arrived: `balance_not_updated_after_bank_transfer` 0.80, `card_payment_not_recognised` 0.82. Nine of the 77 labels have F1 1.0.
+
+## Quantisation and Serving
+
+| | F16 GGUF | Q4_K_M GGUF | LoRA adapter |
+|---|---|---|---|
+| File size | 9.27 GB | 3.42 GB | 96.7 MB |
+
+- **Accuracy.** On test, the Q4_K_M build reached 0.932 against 0.935 for the unquantised model, and gave the same label on 97.1% of queries. On validation, 4-bit cost 1.2 points against the F16 build (−0.012 [−0.020, −0.005]): small, but not zero.
+- **Latency, measured on validation.** One request at a time to a local llama.cpp server: median 207 ms and p95 304 ms on CPU only, median 85 ms on the GPU (Metal), on one laptop with other work possibly running.
+- **Endpoint.** `make serve` starts `POST /classify` on localhost, sending the same prompt and label grammar as the evaluation, so it serves exactly the measured system. It has no authentication or rate limiting: it is a demonstration, not a deployment.
+- **API cost for comparison.** From the test run's reported usage: Opus 5.5 zero-shot about USD 0.45 per 1,000 queries at batch prices, Haiku 5.5 about USD 0.008. The local model has no per-query fee; hardware and energy are not costed.
+
+## When Not to Fine-Tune
+
+The same numbers show when the fine-tune would not be worth it:
+
+- **If 91% is enough, use TF-IDF.** It is 2.2 points behind, trains on a CPU, and needs no GPU, no adapter and no llama.cpp.
+- **If there is little labelled data, start zero-shot.** The fine-tune used 9,002 labelled queries. Without them the same model scored 0.669, and Opus 0.886 with no training at all.
+- **If the label set changes often.** Every new intent means new data, retraining and re-quantising; a zero-shot prompt changes in one line.
+- **If one point matters, measure the quantised build.** The deployed number is the GGUF one, not the PyTorch one.
+
+## Changes Logged Before Any Result
+
+The protocol was frozen on 1 December. Every change after that went into its deviation log, with the reason, before any fine-tuning result existed:
+
+- **12 December: Kaggle to Google Colab.** Kaggle's identity verification failed, so its GPU sessions stayed locked. Colab gave the same T4 GPU, and the first attempt led to three logged notebook fixes. See [the post](/blog/slm-intent-lora-moves-to-colab).
+- **29 December: QLoRA on a cloud T4 to LoRA on the Mac.** No usable cloud GPU was available: Colab needs an open browser tab and failed twice. I chose the 16-bit fallback that the protocol already described: plain LoRA on a bfloat16 base on Apple MPS. Data, prompt, LoRA rank, learning rate, epochs, seeds and the selection rule did not change. The primary system was renamed from QLoRA to LoRA, and every claim now says LoRA. See [the post](/blog/slm-intent-lora-lora-on-the-mac).
+
+## Cost
+
+Every API batch reserves its worst-case cost in an append-only ledger against a USD 20 cap before it is sent. All paid calls in the project, pilots, validation and the test run, cost USD 1.89; the test run was USD 1.42 of it. Every test request succeeded.
+
+## Limitations
+
+- **One dataset, one domain.** English, short, single-intent queries from one banking app. Nothing here says how the model does on other domains, languages or multi-intent messages.
+- **Zero-shot API baselines only.** Opus and Haiku got the label list and no examples. A few-shot prompt or a fine-tuned API model could close part of the gap.
+- **Different prediction rules.** The PyTorch Gemma systems score all 77 labels; the API models and the GGUF build generate text. This is part of what is compared, not a controlled variable.
+- **Hardware.** Every Gemma accuracy was computed on Apple MPS, and every GGUF accuracy on the llama.cpp CPU backend. Latency comes from one laptop and is rough.
 
 ## Status
 
-As of 24 December 2026 (last commit 12 December):
-
-- **Done:** pinned data and splits, the frozen protocol, the leak audit, the TF-IDF grid and the three zero-shot baselines on validation, and the code for label scoring, GGUF conversion and llama.cpp evaluation.
-- **Training moved to Google Colab** on 12 December, logged in the protocol's deviation log. The Kaggle account could not pass identity verification, so its GPU sessions stayed locked. Colab gives the same T4 GPU, and the notebook still trains the code at the freeze commit with the same hyperparameters, data and 4-bit base. The first Colab attempt stopped before training, with no adapter or result, and led to three more logged changes to the notebook: Gemma 4's text tokenizer, float32 compute on the T4, and downloading each seed's adapters as soon as it finishes.
-- **Not done:** the QLoRA training itself (two seeds, three epochs), the quantised model and its size and latency, and the single test run. There is no result for the primary system yet.
-- **Next: the fine-tune.** Training comes next, then the GGUF build and the single test run. This page will be updated with the fine-tune and test results when they exist.
+Completed on 30 December 2026. The single test run is done and reported as it came out; the repository has the committed predictions of every system, and `make final-report` rebuilds every table from them without models or API calls.
 
 ## Use of AI in This Project
 
-Claude Code drafts the code and documents. The decisions are mine and are recorded with dates in the repository: the model, the baselines, training on a cloud GPU rather than locally, moving from Kaggle to Colab, and freezing the protocol.
+Claude Code wrote the code and the first drafts of the protocol and the README, and ran the commands. The decisions are mine and are recorded with dates in the repository: the base model, the API baselines, freezing the protocol, the two platform changes, and asking for the single test run. Claude Code looked at test accuracies only while writing the README, after every prediction had been made; nothing was changed afterwards.
 
 ## Tech Stack
 
-Python, uv, PyTorch (MPS), Hugging Face transformers and peft, Unsloth and bitsandbytes (training), scikit-learn, llama.cpp (GGUF, Q4_K_M), the Anthropic Message Batches API, pytest and Make.
+Python, uv, PyTorch (MPS), Hugging Face transformers and peft, scikit-learn, llama.cpp (GGUF, Q4_K_M, grammar-constrained decoding), FastAPI, the Anthropic Message Batches API, pytest and Make.

@@ -1,0 +1,37 @@
+---
+slug: slm-intent-lora-lora-on-the-mac
+title: "slm-intent-lora: From QLoRA on a Cloud GPU to LoRA on the Mac"
+description: "With no usable cloud GPU, the fine-tune of Gemma 4 E2B moved to plain LoRA on Apple MPS, the 16-bit fallback the protocol already described. What changed, what did not, and why it was logged before any result."
+date: 2026-12-29
+published: true
+tags: [llm, fine-tuning, lora, pytorch, evaluation, research-integrity]
+---
+
+*Written on 30 December 2026 and dated to the day of the change. The previous change is in [Training moves from Kaggle to Colab](/blog/slm-intent-lora-moves-to-colab); the results are in [Finishing slm-intent-lora](/blog/finishing-slm-intent-lora).*
+
+## No GPU, Again
+
+The protocol, frozen on 1 December, planned QLoRA: a 4-bit base model with LoRA adapters, trained on a T4 GPU in the cloud. 4-bit training needs CUDA, so it cannot run on a Mac.
+
+By 29 December no cloud GPU had worked. Kaggle's identity verification had failed in early December. Google Colab needs an open browser tab for the whole run, and it failed twice. No other cloud GPU was available to me.
+
+## The Fallback Was Already Written
+
+Section 8 of the protocol already had a fallback: plain LoRA on a 16-bit base, if 4-bit training was not possible. I chose it over waiting for a cloud GPU.
+
+- **Changed:** the base model stays in bfloat16 instead of 4-bit, with float32 adapter weights; standard PyTorch AdamW instead of the 8-bit optimiser; plain transformers and peft from the lockfile instead of Unsloth; and a training script with committed logs instead of a notebook.
+- **Unchanged:** the data, the prompt, the loss on label tokens only, LoRA rank 16 on the same 205 projections, the learning rate and its schedule, batch 16, three epochs, both seeds, and the rule for picking the adapter.
+
+The primary system was renamed from `gemma-qlora` to `gemma-lora`, and the protocol now says that wherever it reads QLoRA, LoRA is meant.
+
+## Logged Before Any Result
+
+The change went into the deviation log the same day, before any fine-tuning result existed. The only runs before it were smoke tests: up to 40 training steps, and one small adapter loaded on 50 validation queries to check that the scoring code could read it. No adapter was selected or compared.
+
+That timing is the point. A change made after seeing a number can be chosen to help it. This one could not.
+
+## What It Cost
+
+On the M5 Max, one seed took about 40 minutes, so both seeds, and all six adapters, took under an hour and a half. The adapter is 96.7 MB.
+
+The claim got slightly narrower: the project shows a LoRA fine-tune, not a 4-bit QLoRA one, and every sentence in the repository and on the [project page](/projects/slm-intent-lora) now says so.
