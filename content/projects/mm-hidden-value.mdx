@@ -1,0 +1,155 @@
+---
+slug: mm-hidden-value
+title: "mm-hidden-value: Market Making Against an Opponent Who May Know More"
+description: "A two-player market-making game with a hidden value, written in OCaml. In one sealed tournament of 50,000 paired deals per pair, a Bayesian quoter beat a fixed-width quoter by 11.2 points per deal against seven unseen opponents, but lost to a wide-quoting sniper by 3.7."
+summary: "A two-player market-making game with a hidden value, written in OCaml."
+date: 2026-12-30
+updated: 2026-12-30
+featured: true
+priority: 9
+status: completed
+tags: [ocaml, market-making, simulation, statistics, python, quantitative-research]
+github: "https://github.com/Ricko12vPL/mm-hidden-value"
+---
+
+## Overview
+
+mm-hidden-value is a market-making tournament in a card game I designed for this project. Two players trade a contract whose value is hidden; each sees part of the cards that make it up. Quoting agents written in OCaml play every other agent on the same deals, and the result is a paired comparison with confidence intervals.
+
+The question: does a quoter that updates its estimate from what the other player does beat one that quotes a fixed width around its own cards? And does it still win against opponents it never saw during tuning?
+
+It is the first project in a set of quantitative projects that sits next to the five AI/ML projects ([rag-eval-aiact](/projects/rag-eval-aiact) and [slm-intent-lora](/projects/slm-intent-lora) are the first two). The rules are the same: a public repository, a protocol committed before any result, a sealed final run done once, and a number with an interval.
+
+Everything here is a simulation. It says nothing about real markets.
+
+## Result in One Paragraph
+
+The final tournament ran once: 11 agents, 55 pairs, 50,000 sealed deals per pair. Against seven sealed opponents it never saw before the final run, the Bayesian quoter B earned 11.2 points per deal more than the fixed-width quoter F (95% CI 11.0 to 11.3). It lost to S, a simple "sniper" that quotes the widest market allowed and trades only with a 2-point edge, by 3.7 points per deal (95% CI −3.8 to −3.7). Skewing quotes against the current position added 5.6 points per deal. A Glosten-Milgrom version of the game reproduced the exact zero-profit spread within 1.8% at every tested alpha.
+
+## The Game
+
+- **Deck and value.** Forty cards, values 1 to 10, four of each. Eight are dealt, and the hidden value V is their sum.
+- **Information.** Each player sees three cards. Two cards are seen by nobody.
+- **Trading.** Over ten rounds the players take turns as market maker. The maker posts an integer bid and ask at most 8 apart; the other player buys one, sells one or passes.
+- **Settlement.** Positions are limited to ±5 and settle at V.
+- **Pairing.** Every deal is played twice with the seats swapped, so card luck cancels within a deal, and every pair plays the same deals. A result is P&L per deal, in card points.
+
+The engine is in OCaml with integer prices. Property tests (QCheck) check four things:
+
+- the game is zero-sum;
+- replaying the trades gives exact settlement;
+- the position limit holds;
+- an agent's view does not change when every card it cannot see is changed.
+
+The last test is the guard against information leaking through the engine.
+
+## The Agents
+
+| Agent | Role | Seen in tuning |
+|---|---|---|
+| F | Fixed width around its own-card estimate | yes |
+| B | Exact posterior over the opponent's hand, from quote midpoints and responses | tuned |
+| BI | B plus quotes skewed against the current position | tuned |
+| S | Same posterior as B, quotes the widest market (8), trades only with an edge above 2 | yes, not tuned |
+| T1–T7 | Sealed set: fixed widths 2 and 7, snipers with edges 1 and 4, a poorly specified Bayesian, a fixed quoter biased +2, and a bluffer | no |
+
+The sealed agents were fixed in the protocol before any game. They were unit-tested on hand-made views to check that their quotes are valid, but they played no game until the final run.
+
+## Order of Work
+
+All of it happened on 30 December 2026, and the commit history shows the order:
+
+1. Game engine, Glosten-Milgrom solver and protocol committed; protocol frozen (commit `1210b9e`) before any agent or simulation ran.
+2. Agents, tuning on seeds 0–19,999 and the Glosten-Milgrom simulations.
+3. A pilot on seeds 500,000–501,999. Its per-deal standard deviation (24.06) set N = 50,000: the smallest of the pre-registered sizes whose 95% half-width for H1 is at most 0.25 points.
+4. The report code rehearsed on the pilot deals.
+5. One final run on seeds from 1,000,000,000 with `UNSEAL=1`. It took 47 minutes on an Apple M5 Max (16 OCaml domains). The code refuses to overwrite the per-deal file, whose SHA-256 is in the report.
+
+Every change after the freeze is a dated entry in the protocol, 17 in all. None changed a comparison, a threshold or the data after the final run.
+
+## Test Results
+
+Four comparisons were pre-registered. A difference is claimed only if the Holm-adjusted p is below 0.05 and the 95% bootstrap CI (10,000 resamples of deals) excludes zero.
+
+| # | Comparison | Mean P&L per deal | 95% CI | Claimed |
+|---|---|---|---|---|
+| H1 | B vs F (F seen in tuning) | +16.33 | [16.12, 16.55] | yes |
+| H2 | B vs S | −3.72 | [−3.77, −3.66] | yes, B loses |
+| H3 | BI vs B | +5.63 | [5.56, 5.70] | yes |
+| H4 | B minus F, over sealed T1–T7 | +11.17 | [11.00, 11.34] | yes |
+
+All four Holm p-values are below 1e−300.
+
+Ranking by mean P&L per deal over all ten opponents. It is descriptive and was not pre-registered:
+
+| Rank | Agent | Mean |
+|---|---|---|
+| 1 | T4: sniper, edge 4 (sealed) | +10.00 |
+| 2 | S: sniper, edge 2 | +9.39 |
+| 3 | T3: sniper, edge 1 (sealed) | +8.35 |
+| 4 | BI: Bayesian, inventory skew | +8.27 |
+| 5 | B: Bayesian | +5.89 |
+| 6 | T5: poorly specified Bayesian (sealed) | +1.79 |
+| 7 | T2: fixed, width 7 (sealed) | −3.86 |
+| 8 | F: fixed, width 4 | −7.74 |
+| 9 | T6: fixed, biased +2 (sealed) | −9.16 |
+| 10 | T7: bluffer (sealed) | −10.62 |
+| 11 | T1: fixed, width 2 (sealed) | −12.31 |
+
+The repository's [report](https://github.com/Ricko12vPL/mm-hidden-value/blob/main/results/report.md) has all 55 pairs with intervals.
+
+## How to Read These Numbers
+
+- **H1 is not generalisation.** B was tuned against F and S on separate deals, so H1 shows the gain on fresh deals against a known opponent. H4 is the generalisation test.
+- **B beats F against six of the seven unseen opponents.** The exception is T7, a bluffer that quotes the mirror image of its information for four rounds. Against T7, F earns 15.8 per deal and B only 2.9. B believes what the bluffer's quotes suggest, and that belief is what the bluffer exploits.
+- **H2 is a negative result for the Bayesian quoter.** The untuned sniper uses the same posterior but quotes wide and trades only with an edge. The two snipers with the highest thresholds top the ranking.
+- **The p-values are extreme because N is large** and the game is deterministic given the deal. The effect sizes and intervals are the informative part.
+
+## Where the Loss Comes From
+
+Every quote is a free option for the other player. One deal, reproduced by an expect test in the repository:
+
+- F holds 1, 2, 3, so its estimate from its own cards is 34.9. B holds 10, 10, 9. The two hidden cards are 7 and 7, so V = 49.
+- F quotes 33/37 and B buys. B quotes 44/50 and F sells. This repeats until both hit the position limit.
+- F ends short 5 units at an average of 39.6, which settle at 49: a loss of 47.
+
+F never learns: it keeps quoting around 34.9 and sells into B's bid because 44 looks rich to it. B learns from F's first quote. A midpoint of 35 says F's hand is weak, and since F's cards are part of V, B lowers its estimate from 54.8 to about 47. The trades F gets are exactly the ones that are bad for it. That is adverse selection, in a two-player game.
+
+## Glosten-Milgrom Check
+
+A maker who has seen no cards faces one trader, informed with probability alpha and noise otherwise. The zero-profit spread s* is computed exactly from the deck and predicted in the protocol; the measured spread comes from 1,000,000 simulated arrivals per alpha.
+
+| alpha | Predicted s* | Measured | 95% CI | Relative error |
+|---|---|---|---|---|
+| 0.1 | 1.1868 | 1.2082 | [1.1804, 1.2371] | 1.8% |
+| 0.2 | 2.3948 | 2.4148 | [2.3851, 2.4446] | 0.8% |
+| 0.3 | 3.6519 | 3.6620 | [3.6319, 3.6927] | 0.3% |
+| 0.5 | 6.4576 | 6.4607 | [6.4275, 6.4933] | 0.05% |
+
+Each 98.75% interval (Bonferroni over four) contains s*, which is the pre-registered rule. This checks the simulator against the exact calculation of the same model; it is not an independent test of the theory.
+
+Over ten rounds at alpha = 0.3, a maker who updates after every trade narrows its spread from 3.65 to 2.24 at zero expected profit. Two pre-registered predictions are reported as measured:
+
+- **"The updating maker's 95% CI contains 0 in every round" held in 8 of 10 rounds.** An exact enumeration of all 22,132 reachable histories gives expected P&L 0 in every round, so the two misses are sampling noise.
+- **"The static maker's loss grows over rounds" was wrong.** With fixed quotes, a fixed V and a fresh trader each round, its expected P&L is zero in every round. The cost of not updating falls on the noise traders, who keep paying the wide spread.
+
+## Limitations
+
+- **It is a game I designed, not a market.** Two players, one unit per trade, a public history and hand-written agents.
+- **The tuned values sit on the edge of the pre-registered grid** (width 6, tau 2, sigma_q 1, kappa 1). A wider grid might have given B more, perhaps enough to change H2. The grid was not extended after seeing this.
+- **Seven sealed opponents are a small, hand-picked set.**
+- **The ranking table is descriptive** and was not pre-registered.
+
+## Status
+
+Completed on 30 December 2026. CI runs the OCaml expect and property tests and the Python analysis tests; line coverage is 96.8% for the OCaml library and 97% for the Python code. An interactive page to play against the Bayesian agent was an optional item in the plan and is not built.
+
+## Use of AI in This Project
+
+Built with Claude Code. The game rules, the protocol freeze, the decision to run the final tournament and the other project decisions are mine and are logged in the repository's NOTES.md. Claude Code drafted the code and documents.
+
+## Tech Stack
+
+- **Engine and agents:** OCaml 5.4.1, dune, Core, ppx_expect, QCheck, bisect_ppx, opam with a lock file
+- **Analysis:** Python, NumPy, SciPy, matplotlib, pytest, uv
+- **CI:** GitHub Actions for both

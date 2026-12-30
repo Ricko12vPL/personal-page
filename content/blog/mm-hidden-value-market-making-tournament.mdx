@@ -1,0 +1,63 @@
+---
+slug: mm-hidden-value-market-making-tournament
+title: "A Market-Making Tournament: The Bayesian Quoter Wins, Except Against a Patient Sniper"
+description: "My first quantitative project is done. In a hidden-value card game I designed, a Bayesian quoter beat a fixed-width quoter by 11.2 points per deal against seven opponents it had never seen, and lost to a simple sniper by 3.7. One sealed run, 50,000 paired deals per pair."
+date: 2026-12-30
+published: true
+tags: [ocaml, market-making, simulation, statistics, quantitative-research]
+---
+
+*Written and dated on 30 December 2026, the day of the final tournament. The full tables are on the [project page](/projects/mm-hidden-value) and in the [repository](https://github.com/Ricko12vPL/mm-hidden-value).*
+
+## The Question
+
+When you make a market, every quote is a free option for the person across from you. If they trade, it may be because they know something you don't. I wanted to measure that cost, and what a quoter gains by learning from the other side's quotes and trades.
+
+So I designed a small game for it. Forty cards, values 1 to 10. Eight are dealt and the hidden value V is their sum. Each of two players sees three cards; two are seen by nobody. Over ten rounds the players take turns quoting a bid and an ask at most 8 apart, the other player buys, sells or passes, and positions settle at V. Every deal is played twice with the seats swapped, so card luck cancels.
+
+This is the first of a set of quantitative projects next to my five AI/ML projects, under the same rules: the protocol is public before any result, and the final run is sealed and done once.
+
+## How It Was Run
+
+All of it took one day, and the commit history shows the order.
+
+1. In the morning the game engine (OCaml, integer prices) and the protocol were committed. Before any agent ran, I froze the protocol, which set the agents, the seven sealed opponents, the seeds and the four comparisons.
+2. The agents followed, then tuning on development seeds, a pilot that set the sample size (N = 50,000 deals per pair) and a rehearsal of the report code.
+3. Then one final run of 55 pairs, which took 47 minutes on a laptop.
+
+Property tests check that the game is zero-sum, that settlement is exact, that the position limit holds, and that an agent's view does not change when the cards it cannot see change. The last one guards against the engine leaking information.
+
+## What Came Out
+
+| Comparison | Mean P&L per deal | 95% CI |
+|---|---|---|
+| Bayesian B vs fixed-width F (F seen in tuning) | +16.33 | [16.12, 16.55] |
+| B minus F, against seven sealed opponents | +11.17 | [11.00, 11.34] |
+| B with inventory skew vs plain B | +5.63 | [5.56, 5.70] |
+| B vs sniper S | −3.72 | [−3.77, −3.66] |
+
+The second line is the one I trust most for the Bayesian quoter, because none of the seven opponents was seen before the final run. B beat F against six of them. The exception was a bluffer that quotes the mirror image of what it knows: B believes the bluffer's quotes, and that is exactly what the bluffer exploits.
+
+The last line is the negative result. S uses the same posterior as B but quotes as wide as the rules allow and trades only with a 2-point edge. Patience beat cleverness here: the two snipers with the highest thresholds top the overall ranking.
+
+## Adverse Selection in One Deal
+
+One deal from the tests shows where the losses come from. F holds 1, 2 and 3, so its estimate from its own cards is 34.9. B holds 10, 10 and 9, and the hidden cards are 7 and 7, so V = 49.
+
+F quotes around 34.9 and B buys. B quotes 44/50 and F sells, because 44 looks rich to it. This repeats until both reach the position limit. F ends short 5 at an average of 39.6 and settles at 49, a loss of 47.
+
+B learned from F's first quote: a midpoint of 35 means F's hand is weak, and F's cards are part of V. F never learned. Every trade it got was one that was bad for it.
+
+## The Theory Check, and a Prediction I Got Wrong
+
+In a simpler version, a maker who has seen no cards faces one trader, informed with probability alpha and noise otherwise. The protocol stated the exact Glosten-Milgrom zero-profit spread before anything was simulated. The simulation matched it within 1.8% at every alpha. That checks the simulator against the exact calculation; it does not test the theory itself.
+
+I also wrote down two predictions for a ten-round version. One held in 8 of 10 rounds, and an exact enumeration of all 22,132 reachable histories showed the two misses were sampling noise. The other was simply wrong: I predicted that a maker who never updates would lose more each round. With fixed quotes and a fresh trader each round, its expected P&L is zero every round. The cost of not updating falls on the noise traders, who keep paying the wide spread. The README reports both as measured.
+
+## Limits
+
+It is a game, not a market. The tuned settings ended up on the edge of the pre-registered grid, and I did not widen the grid after seeing that. A wider grid might have helped B, perhaps enough to change the result against the sniper. Seven sealed opponents is a small, hand-picked set.
+
+## How AI Was Used
+
+The project was built with Claude Code. The game rules, the protocol freeze and the decision to run the final tournament were mine and are logged in the repository's NOTES.md. Claude Code drafted the code and documents.

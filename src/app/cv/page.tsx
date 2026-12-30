@@ -76,6 +76,15 @@ const research: readonly CvResearchItem[] = [
     external: false,
   },
   {
+    title: 'mm-hidden-value — market-making tournament with Bayesian quoting agents',
+    meta: 'Open source · completed · 2026',
+    repoHref: 'https://github.com/Ricko12vPL/mm-hidden-value',
+    description:
+      'Designed a hidden-value market-making game and built quoting agents in OCaml, with property tests for zero sum, exact settlement and no information leaks. Over 50,000 sealed paired deals, run once, a Bayesian quoter earned 11.2 points per deal [95% CI 11.0, 11.3] more than a fixed-width quoter against seven unseen opponents, yet lost to a wide-quoting sniper (−3.7); a Glosten-Milgrom version matched the exact zero-profit spread within 1.8%.',
+    href: `${siteConfig.url}/projects/mm-hidden-value`,
+    external: false,
+  },
+  {
     title: 'worldclass-research-org — 39-role autonomous research organisation',
     meta: 'Open source · Zenodo DOI 10.5281/zenodo.20645678 (v0.2.0)',
     metaHref: 'https://doi.org/10.5281/zenodo.20645678',
@@ -197,6 +206,7 @@ const skillCategories = [
       'Python',
       'SQL',
       'TypeScript / JavaScript',
+      'OCaml',
       'FastAPI',
       'PostgreSQL',
       'Next.js / React',
