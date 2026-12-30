@@ -17,7 +17,7 @@ By 29 December no cloud GPU had worked. Kaggle's identity verification had faile
 
 ## The Fallback Was Already Written
 
-Section 8 of the protocol already had a fallback: plain LoRA on a 16-bit base, if 4-bit training was not possible. I chose it over waiting for a cloud GPU.
+Section 8 of the protocol already had a fallback: "If 4-bit loading or training fails, the fallback is 16-bit LoRA with the same settings." I chose it over waiting for a cloud GPU.
 
 - **Changed:** the base model stays in bfloat16 instead of 4-bit, with float32 adapter weights; standard PyTorch AdamW instead of the 8-bit optimiser; plain transformers and peft from the lockfile instead of Unsloth; and a training script with committed logs instead of a notebook.
 - **Unchanged:** the data, the prompt, the loss on label tokens only, LoRA rank 16 on the same 205 projections, the learning rate and its schedule, batch 16, three epochs, both seeds, and the rule for picking the adapter.
@@ -32,6 +32,6 @@ That timing is the point. A change made after seeing a number can be chosen to h
 
 ## What It Cost
 
-On the M5 Max, one seed took about 40 minutes, so both seeds, and all six adapters, took under an hour and a half. The adapter is 96.7 MB.
+On the M5 Max, the training logs show 40 minutes for seed 0 and 39 for seed 1, three adapters each. The adapter is 96.7 MB.
 
 The claim got slightly narrower: the project shows a LoRA fine-tune, not a 4-bit QLoRA one, and every sentence in the repository and on the [project page](/projects/slm-intent-lora) now says so.

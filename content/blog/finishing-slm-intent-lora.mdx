@@ -17,7 +17,7 @@ On 1 December I started [slm-intent-lora](/blog/starting-slm-intent-lora) with o
 - the same model without fine-tuning;
 - Claude Opus 5.5 and Claude Haiku 5.5 used zero-shot?
 
-The protocol was frozen before any number, and the 3,080-query test set stayed sealed until one final run for all systems.
+The protocol was frozen before any number, and the 3,080-query test set stayed sealed. It was opened only twice, as the protocol states: by the leak audit, for counts and IDs, and by one final run for all systems.
 
 ## The Answer
 
@@ -35,8 +35,8 @@ Gemma 0-shot     █████████████████████
 ```
 
 - **Against TF-IDF:** +2.2 points [1.3, 3.1]. That is about 67 more correct answers out of 3,080: a real difference, but a small one.
-- **Against Opus 5.5 zero-shot:** +4.9 points. A frontier model with only the label list does well, but not as well as a small model trained on 9,002 examples.
-- **Against the same Gemma without training:** +26.6 points. The fine-tune is where almost all of the accuracy comes from.
+- **Against Opus 5.5 zero-shot:** +4.9 points. Opus got only the label list, no examples, ran at low effort (it cannot run with thinking off) and answered each query once.
+- **Against the same Gemma without training:** +26.6 points.
 
 ## Checks on the Result
 
@@ -46,7 +46,7 @@ Gemma 0-shot     █████████████████████
 
 ## Running It Locally
 
-Merged and quantised to Q4_K_M, the model is a 3.4 GB GGUF file. On test it scored 0.932, and it gave the same label as the full model on 97.1% of queries. On the laptop's CPU, a query took a median 207 ms, 85 ms on its GPU (both measured on validation). A small `POST /classify` endpoint serves exactly the measured build.
+Merged and quantised to Q4_K_M, the model is a 3.4 GB GGUF file. On test it scored 0.932, and it gave the same label as the full model on 97.1% of queries. On the laptop's CPU, a query took a median 207 ms, measured on validation. On its GPU it took 85 ms, but there the same file gave different labels in a smoke test, so every accuracy above is from the CPU. A small `POST /classify` endpoint serves exactly the measured build.
 
 ## When It Is Not Worth It
 

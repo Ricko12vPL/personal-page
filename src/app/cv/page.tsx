@@ -67,6 +67,15 @@ const research: readonly CvResearchItem[] = [
     external: false,
   },
   {
+    title: 'slm-intent-lora — fine-tuned small model against TF-IDF and API baselines',
+    meta: 'Open source · completed · 2026',
+    repoHref: 'https://github.com/Ricko12vPL/slm-intent-lora',
+    description:
+      'LoRA fine-tune of Gemma 4 E2B for 77-way BANKING77 intent classification under a protocol frozen before any result; leak audit, seed-and-epoch selection on validation, and a sealed test split run once with exact McNemar tests and Holm correction. Test accuracy 0.935 against 0.914 for TF-IDF and 0.886 for Claude Opus 5.5 zero-shot; 0.932 as a 3.4 GB Q4_K_M GGUF served locally by llama.cpp.',
+    href: `${siteConfig.url}/projects/slm-intent-lora`,
+    external: false,
+  },
+  {
     title: 'worldclass-research-org — 39-role autonomous research organisation',
     meta: 'Open source · Zenodo DOI 10.5281/zenodo.20645678 (v0.2.0)',
     metaHref: 'https://doi.org/10.5281/zenodo.20645678',
@@ -156,6 +165,8 @@ const skillCategories = [
       'SHAP',
       'LLM & Multi-agent Pipelines',
       'RAG',
+      'LoRA Fine-tuning',
+      'llama.cpp / GGUF',
     ],
   },
   {

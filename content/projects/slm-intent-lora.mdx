@@ -116,7 +116,7 @@ The pre-registered rule calls a system better only if the Holm-adjusted exact Mc
 | File size | 9.27 GB | 3.42 GB | 96.7 MB |
 
 - **Accuracy.** On test, the Q4_K_M build reached 0.932 against 0.935 for the unquantised model, and gave the same label on 97.1% of queries. On validation, 4-bit cost 1.2 points against the F16 build (−0.012 [−0.020, −0.005]): small, but not zero.
-- **Latency, measured on validation.** One request at a time to a local llama.cpp server: median 207 ms and p95 304 ms on CPU only, median 85 ms on the GPU (Metal), on one laptop with other work possibly running.
+- **Latency, measured on validation.** One request at a time to a local llama.cpp server: median 207 ms and p95 304 ms on CPU only, on one laptop with other work possibly running. On the GPU (Metal) the median was 85 ms, but the same file gave different labels on Metal in a smoke test, so every GGUF accuracy is from the CPU backend.
 - **Endpoint.** `make serve` starts `POST /classify` on localhost, sending the same prompt and label grammar as the evaluation, so it serves exactly the measured system. It has no authentication or rate limiting: it is a demonstration, not a deployment.
 - **API cost for comparison.** From the test run's reported usage: Opus 5.5 zero-shot about USD 0.45 per 1,000 queries at batch prices, Haiku 5.5 about USD 0.008. The local model has no per-query fee; hardware and energy are not costed.
 
@@ -143,7 +143,7 @@ Every API batch reserves its worst-case cost in an append-only ledger against a 
 ## Limitations
 
 - **One dataset, one domain.** English, short, single-intent queries from one banking app. Nothing here says how the model does on other domains, languages or multi-intent messages.
-- **Zero-shot API baselines only.** Opus and Haiku got the label list and no examples. A few-shot prompt or a fine-tuned API model could close part of the gap.
+- **Zero-shot API baselines only.** Opus and Haiku got the label list and no examples. A few-shot prompt or a fine-tuned API model could close part of the gap. Opus 5.5 cannot run with thinking disabled, so it ran at low effort, and each API answer is one sample.
 - **Different prediction rules.** The PyTorch Gemma systems score all 77 labels; the API models and the GGUF build generate text. This is part of what is compared, not a controlled variable.
 - **Hardware.** Every Gemma accuracy was computed on Apple MPS, and every GGUF accuracy on the llama.cpp CPU backend. Latency comes from one laptop and is rough.
 
