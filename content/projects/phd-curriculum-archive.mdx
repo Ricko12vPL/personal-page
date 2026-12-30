@@ -1,9 +1,9 @@
 ---
 slug: phd-curriculum-archive
 title: "PhD Curriculum Archive: A Doctoral Programme for Self-Study, Built from Public Course Material"
-description: "Doctoral curricula in four quantitative fields, collected from the programmes of leading universities and turned into one self-study programme: 84 modules from the foundations up, each tied to archived public course material, with exams, review and a study panel."
+description: "Doctoral curricula in four quantitative fields, collected from the programmes of leading universities and turned into one self-study programme: 96 modules from the foundations up, each tied to archived public course material, with exams, review and a study panel."
 date: 2026-12-17
-updated: 2026-12-24
+updated: 2026-12-30
 featured: false
 status: in-progress
 tags: [education, python, web-archiving, machine-learning, statistics, quantitative-finance, claude]
@@ -45,7 +45,7 @@ SIQS is the form the programme takes, set out in a statute, a structure and stud
 ## The Programme
 
 - **From the sources, not from memory.** 160 required courses from the programmes are mapped to 36 topics across 17 universities. Each module's hours come from its syllabus where the syllabus gives them. Its pass criterion is quoted from the official rules: for example, a B+ minimum per course, taken from a doctoral programme's handbook.
-- **84 modules on four levels.** Foundations (27 modules, from algebra and calculus to probability, programming, computer systems and economics), a master's and first-year level, a doctoral core with qualifying exams, and advanced courses. On top come cross-field integration projects, one of them a quantitative strategy taken from hypothesis to paper trading.
+- **Four levels.** Foundations (27 modules, from algebra and calculus to probability, programming, computer systems and economics), a master's and first-year level, a doctoral core with qualifying exams, and advanced courses. On top come cross-field integration projects, one of them a quantitative strategy taken from hypothesis to paper trading. As of 26 December the main programme has 96 modules and 14,815 hours of study over 17 semesters.
 - **A card for every module.** Week by week, each card lists the archived files to study, the assignments and the exam. Foundation modules open with a placement test. Exams are built from past papers with solutions, often from other editions of the same course.
 - **Rules for the whole programme.** Study regulations, qualifying exams, research stages, learning outcomes and a student record that logs every module passed.
 
@@ -65,7 +65,21 @@ A comparison with the published curricula of quantitative finance programmes sho
 | QF-22 Volatility and options trading | M. Lorig (University of Washington); Baruch MTH 9875 |
 | X-04 Final project | a quantitative strategy from hypothesis to paper trading: a proposal, frozen code, a log of at least 30 sessions and a report |
 
-A wider map followed the same day. It compares the track with 23 programmes and the public syllabi of four professional certificates: 266 quotations from programme pages, each checked against the archived file by a script. Of 25 subjects taught, 12 are fully covered, 10 partly and 3 not at all. Ten more modules are planned to close the rest, from interest rates and credit to digital assets. Their materials are downloaded, but their cards are not written yet.
+A wider map followed the same day. It compares the track with 23 programmes and the public syllabi of four professional certificates: 266 quotations from programme pages, each checked against the archived file by a script. Of 25 subjects taught, 12 are fully covered, 10 partly and 3 not at all. Ten more modules were planned to close the rest, from interest rates and credit to digital assets.
+
+## Closing the Gaps
+
+Between 24 and 26 December the planned modules were written, and then a few more:
+
+| Modules | Subjects |
+|---|---|
+| QF-23 to QF-32 | rates, credit and XVA; risk in financial institutions; numerical methods and C++; financial statements and valuation; currencies, commodities and energy; behavioural finance; digital assets; alternative investments; ethics and cases; quantum computing |
+| QF-33 | hedge funds, private debt and securitisation |
+| QF-34 to QF-36 | equity portfolio management; fixed-income portfolio management; order execution and institutional portfolios |
+
+- **Every gap has a place.** A table lists the 203 gaps of the map, each with its card, weeks, sources and a graded task in both exam sets. 200 are closed; 3 wait for a document that is not public.
+- **The map.** All 25 subjects are now fully covered. One certificate's portfolio-management pathway is covered in full: all 64 of its learning outcomes, matched word for word, each with a card, a week, a source and a task. "Full" is the programme's own reading after independent review, not an endorsement by any certifying body.
+- **More material.** 984 more files came from the documents that the saved course pages link to, among them UC Berkeley CS 189/289A exams with solutions from 2013 to 2026. The machine-learning module ML-09 now uses those exams instead of papers from a lower-level course.
 
 No programme of self-study guarantees a job, and this one does not replace a doctorate where a firm requires one. What counts is what can be checked: research, code and a final project with an honest backtest.
 
@@ -75,6 +89,8 @@ Every batch of module cards goes to a separate session that did not write it, an
 
 - The first full review made 803 checks and found 87 errors. All were corrected, and the 22 unresolved points each got a recorded resolution.
 - Later batches went the same way. The seven quantitative-finance cards of 24 December had 75 errors found and repaired, and a second check sent two corrections back to unverified.
+- The ten new quant cards had 107 errors in their first review and 27 in the second check of the repairs. The content added to close the gaps had 82, then 26. The three portfolio-management cards had 39, then 17, then 4 minor ones.
+- By 26 December no card was waiting for review or repair.
 - Solutions to exam problems are worked a second time. A correction counts as verified only after that second check.
 
 ## The Study Panel
@@ -83,7 +99,7 @@ A small web app shows the programme day by day: what to study today, the files t
 
 ## Status
 
-Started on 17 December 2026. By 24 December it had 140 merged pull requests: the archive, all module cards, two rounds of review, and the panel. The foundations level is ready to start. Questions about the programme that only I can decide are collected in the repository and answered there.
+Started on 17 December 2026. By 26 December it had 162 merged pull requests: the archive, all module cards, every round of review and repair, and the panel. The foundations level is ready to start. Questions about the programme that only I can decide are collected in the repository and answered there.
 
 ## Use of AI in This Project
 
